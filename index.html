@@ -1,6 +1,11 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10151b"><meta name="referrer" content="no-referrer"><title>IRON / Журнал силы</title>
 <style>
-.resources .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.rank h2{font-size:28px;margin:6px 0 16px}.rank .bar{height:9px}.rank strong{font-size:19px;white-space:nowrap}.rank a,.reading button,.recent{display:inline-flex;align-items:center;color:var(--lime);padding:0;background:transparent;font-size:14px}.rank a{min-height:34px}.rank .row,.lift .row{flex-wrap:wrap}
+#trends{margin:24px 0}.pager button{min-width:44px}.pager button:disabled{opacity:.35}.pager button:nth-child(2){font-size:14px;flex:1}
+.lift strong,.lift b,.lift .reading button{color:var(--lift)}.lift .row{font-size:14px;margin-bottom:6px}.lift h2{margin:2px 0 6px}
+.lift .blank,.reading{background:#121b24;border-radius:12px;padding:12px}.reading .row{margin:4px 0 0}.reading button{min-height:38px}.reading p,.lift>p:last-child{margin:7px 0 0}.plot{position:relative;margin:6px -6px 10px}.plot svg{display:block;width:100%;font-size:11.5px;fill:#b7c5d2}.targets{position:absolute;inset:0 0.63% 0 15.82%;display:flex}.targets button{flex:1;min-width:0;padding:0;background:transparent}.targets button:focus-visible{outline:2px solid var(--lift)}
+
+.resources{scroll-margin-top:64px}.resources .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .resources .actions a{display:flex;align-items:center;justify-content:center;line-height:1.2;font-size:15px;min-height:54px}
 .resources details{border-top:1px solid #3c4a59}
 .resources summary{font-weight:600;color:#f5f7fa;justify-content:space-between;font-size:16px;min-height:50px}
@@ -369,9 +374,79 @@ function resources(){
  <a class="offline" href="./Iron-Log-Mobile.pdf" download="Iron-Log-Mobile.pdf">Скачать руководство · 7 страниц ↓</a></details>
  </section>`
 }
+let weekEnd=0,chosenWeek=0
+const kgText=n=>Number(n.toFixed(2)).toLocaleString('ru-RU',{maximumFractionDigits:2})
+const shortDay=d=>d.slice(8)+'.'+d.slice(5,7)
+const weekStart=w=>plus(first,(w-1)*7)
+function weekly(a){
+ const series=[[],[],[]]
+ for(const t of a.history)for(const x of t.items){
+  if(x.id>2)continue
+  for(const s of x.sets){
+   if(!num(s.k)||s.k<=0||!num(s.r)||s.r<1)continue
+   const prev=series[x.id][t.w]
+   if(!prev||s.k>prev.k||s.k===prev.k&&s.r>=prev.r)series[x.id][t.w]={k:s.k,r:s.r,d:t.d}
+  }
+ }
+ return series
+}
+function rankCard(a){
+ const best=a.best.slice(0,3),total=best.reduce((sum,n)=>sum+n,0),missing=best.filter(n=>!n).length
+ const percent=Math.floor(total*100/490)
+ return `<section class="hero rank">
+ <small>КЛАССИКА · МУЖЧИНЫ ДО 93 КГ</small>
+ <h2>I разряд · 490 кг</h2>
+ <div class="row"><span>Сумма личных рекордов</span><strong>${kgText(total)} кг</strong></div>
+ ${bar(total,490)}
+ <div class="row"><b>${missing?'Есть данные по '+(3-missing)+' из 3':total>=490?'Цель по сумме достигнута':'Осталось '+kgText(490-total)+' кг'}</b><strong>${missing?'':percent+'%'}</strong></div>
+ <p>${missing?'Запиши хотя бы один успешный подход в каждом движении, чтобы увидеть остаток. ':''}Рекорды могут быть с разных дат. Для разряда нужна зачётная сумма на одних соревнованиях.</p>
+ <div class="row"><a href="https://fpr-info.ru/ru/standards" target="_blank" rel="noopener noreferrer">Нормативы ФПР ↗</a><button id="toHelp" class="recent">PDF и таблица ↓</button></div></section>`
+}
+function liftPlot(series,i,weeks,selected,a){
+ const [name,,,,goal]=ex[i],best=a.best[i],color=['#c0f767','#79d9ff','#ffbf7e'][i]
+ const vals=weeks.map(w=>series[w]?.k).filter(num)
+ const low=vals.length?Math.min(...vals):0,high=vals.length?Math.max(...vals):0
+ const tick=Math.max(2.5,Math.ceil((high-low)/5)*2.5)
+ const bottom=Math.max(0,Math.floor(((low+high)/2-tick)*10)/10)
+ const top=Math.max(bottom+2*tick,high),mid=(top+bottom)/2
+ const xp=j=>50+(j+.5)*264/weeks.length,yp=n=>103-(n-bottom)*85/(top-bottom)
+ const point=series[selected],before=series[selected-1],change=point&&before?point.k-before.k:null
+ const delta=change==null?'':(change>0?'+':'')+kgText(change)+' кг за неделю'
+ const grid=[top,mid,bottom].map(n=>`<text x="44" y="${yp(n)+4}" text-anchor="end">${kgText(n)}</text><path d="M50 ${yp(n)}H314" stroke="#394857" stroke-dasharray="3 4"/>`).join('')
+ const line=weeks.map((w,j)=>series[w]?(j&&series[w-1]?'L':'M')+xp(j)+' '+yp(series[w].k):'').join(' ')
+ const marks=weeks.map((w,j)=>{
+ const s=series[w],x=xp(j)
+ return `<text x="${x}" y="128" text-anchor="middle" fill="${w===selected?color:'#b7c5d2'}">${shortDay(weekStart(w))}</text>`+
+ (s?`<circle cx="${x}" cy="${yp(s.k)}" r="${w===selected?5.5:4}" fill="${color}" stroke="#16202a" stroke-width="2"/>`:'')
+ }).join('')
+ const chart=`<div class="plot">
+ <svg viewBox="0 0 316 138" aria-hidden="true">
+ <rect x="${xp(weeks.indexOf(selected))-132/weeks.length}" y="6" width="${264/weeks.length}" height="130" rx="8" fill="${color}" opacity=".085"/>
+ ${grid}<path d="${line}" stroke="${color}" stroke-width="2.7" fill="none" stroke-linejoin="round"/>${marks}</svg>
+ <div class="targets">${weeks.map(w=>`<button data-week="${w}" aria-pressed="${w===selected}" aria-label="${name}, неделя ${w}, ${series[w]?kgText(series[w].k)+' кг × '+series[w].r:'нет записи'}"></button>`).join('')}</div></div>`
+ return `<section class="lift" style="--lift:${color}"><div class="row"><h2>${name}</h2><small>кг</small></div>
+ <div class="row"><span>Лучший вес <strong>${best?kgText(best)+' кг':'—'}</strong></span><small>Цель ${goal} кг</small></div>
+ ${vals.length?chart:'<p class="blank">'+(best?'В этом периоде нет подходов.':'График появится после первого подхода с весом и повторами.')+'</p>'}
+ <div class="reading"><small>Неделя ${selected} · ${shortDay(weekStart(selected))} – ${shortDay(plus(weekStart(selected),6))}</small>
+ ${point?`<div class="row"><b>${kgText(point.k)} кг × ${point.r}</b><small>${delta}</small></div><button data-day="${point.d}">К подходу за ${shortDay(point.d)} →</button>`:'<p>Нет записи за эту неделю</p>'}</div>
+ <p>${best?(best>=goal?'Ориентир достигнут':'До ориентира '+kgText(goal-best)+' кг'):'Ориентир '+goal+' кг'} · база ${kgText(a.base[i])} кг</p></section>`
+}
+function trends(a){
+ const now=Math.max(1,schedule(today()).w),end=Math.min(now,weekEnd||now),start=Math.max(1,end-5)
+ const weeks=Array.from({length:end-start+1},(_,j)=>start+j)
+ const selected=weeks.includes(chosenWeek)?chosenWeek:end
+ const series=weekly(a)
+ const sum=series.every(s=>s[selected])?series.reduce((t,s)=>t+s[selected].k,0):null
+ return `<div id="trends"><h2>Прогресс по неделям</h2>
+ <p>Показан самый тяжёлый успешный подход за каждую неделю плана. Нажми на дату под графиком, чтобы сравнить три движения за неделю. Пропуски оставлены пустыми.</p>
+ <div class="row pager"><button data-end="${start-1}" aria-label="Раньше" ${start===1?'disabled':''}>←</button><button data-end="0">Недели ${start}–${end} · ${weekStart(end).slice(0,4)}</button><button aria-label="Позже" data-end="${Math.min(now,end+6)}" ${end===now?'disabled':''}>→</button></div>
+ <p>Неделя ${selected} · ${sum?'сумма '+kgText(sum)+' кг'+(sum<490?' · до цели '+kgText(490-sum)+' кг':' · цель достигнута'):'нет полной суммы'}${end!==now?' <button class="recent" data-end="0">К текущей →</button>':''}</p>
+ ${series.map((s,i)=>liftPlot(s,i,weeks,selected,a)).join('')}
+ <p>165, 110 и 215 кг — пример распределения суммы. Учитываются только «Присед», «Жим лёжа» и «Становая тяга». Лёгкий присед и жим с паузой в сумму не входят.</p></div>`
+}
 function control(){
  let a=build(data,today())
- return resources()+'<section class="hero"><small>КЛАССИКА　/　ДО 93 КГ</small><h1>Цель · 490 кг</h1><p>I разряд по сумме трёх движений на одном старте. Распределение по упражнениям примерное.</p></section>'+ex.slice(0,3).map(([name,,,,goal],i)=>'<section><div class="row"><h2>'+name+'</h2><strong>'+a.best[i]+' / '+goal+' кг</strong></div>'+bar(a.best[i],goal)+'<p>До ориентира '+Math.max(0,goal-a.best[i])+' кг · база '+a.base[i]+' кг</p></section>').join('')+
+ return rankCard(a)+trends(a)+resources()+
  '<section><h2>Как меняется план</h2><p>Здесь показан наибольший поднятый вес с повтором. Два полных занятия на одинаковом весе дают один шаг вверх. При разных весах берём наименьший. Недобор двух повторов снижает вес на шаг. Каждая четвёртая неделя легче.</p><p>Нулём отметь несделанные повторы. Пустое занятие пропускается.</p></section><section><h2>Облачный журнал</h2><button class="full" id="'+(trusted?'forget':'trust')+'">'+(trusted?'Забыть устройство':'Запомнить на этом устройстве')+'</button><p>Локальную копию видит любой, кто откроет этот браузер.<br>Вес и повторы сохраняются автоматически. Дождись отметки «Google · сохранено» перед выходом.</p><button class="full" id="backup">Скачать копию JSON</button><details><summary>Перенести прежние записи</summary><p>Выбери JSON из прежней версии. Уже заполненные даты останутся без изменений.</p><input type="file" id="import" accept=".json"></details><details><summary>Адреса приложения и таблицы</summary><div style="font:19px/1.6 Consolas,monospace;overflow-wrap:anywhere">'+location.origin+location.pathname+'#'+book+'<br><br>'+link()+'</div></details></section>'
 }
 document.onchange=async e=>{
@@ -411,6 +486,15 @@ document.oninput=e=>{
 document.onclick=e=>{
  let b=e.target.closest('button');if(!b)return
  let {tab:t,day,add,fill}=b.dataset
+ if(b.id==='toHelp')return $('.resources').scrollIntoView({block:'start'})
+ if(b.dataset.week!=null||b.dataset.end!=null){
+ const panel=$('#trends'),top=panel.getBoundingClientRect().top
+ if(b.dataset.week!=null)chosenWeek=+b.dataset.week
+ else{weekEnd=+b.dataset.end;chosenWeek=0}
+ panel.outerHTML=trends(build(data,today()))
+ window.scrollBy(0,$('#trends').getBoundingClientRect().top-top)
+ return
+ }
  if(b.id==='newExercise')return editor(null)
  if(b.dataset.edit!=null)return editor(+b.dataset.edit)
  if(b.dataset.restore!=null){
@@ -427,7 +511,7 @@ document.onclick=e=>{
  }
  return
  }
- if(t!=null){tab=+t;render();scrollTo(0,0);return}
+ if(t!=null){if(+t===2){weekEnd=0;chosenWeek=0}tab=+t;render();scrollTo(0,0);return}
  if(day)return pick(day)
  if(add!=null){data[date]={group:+add,ts:Date.now()};save();return render()}
  if(fill){let [id,i]=fill.split(','),x=current().items.find(z=>z.id===+id),s=(touch()[id]??=[])[i]??={}

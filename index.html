@@ -1,5 +1,15 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10151b"><meta name="referrer" content="no-referrer"><title>IRON / Журнал силы</title>
 <style>
+.resources .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.resources .actions a{display:flex;align-items:center;justify-content:center;line-height:1.2;font-size:15px;min-height:54px}
+.resources details{border-top:1px solid #3c4a59}
+.resources summary{font-weight:600;color:#f5f7fa;justify-content:space-between;font-size:16px;min-height:50px}
+.resources summary::before{color:var(--lime);order:2}
+.resources summary::-webkit-details-marker{display:none}
+.resources p{font-size:15px;line-height:1.5;margin:0 0 12px}
+.resources .example{background:#121920;padding:12px;border-radius:12px}
+.resources .offline{display:inline-block;background:transparent;padding:10px 0;color:var(--lime);font-size:14px}
+
 *{box-sizing:border-box}body{margin:0 auto;background:#10151b;color:#f5f7fa;font:16px/1.45 system-ui,sans-serif;max-width:620px;padding:18px 14px 120px;font-variant-numeric:tabular-nums;--lime:#c0f767;--dim:#afbdcc;color-scheme:dark}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:6px}header{font-weight:900;letter-spacing:1px}strong,em{color:var(--lime);font-style:normal}small,p,summary{font-size:14px;color:var(--dim)}p{margin:8px 0}section{border-radius:21px;padding:16px;margin:12px 0;background:#1b232d;border:1px solid #2a3542}h1,h2{letter-spacing:-.7px;margin:5px 0;line-height:1.15}h1{font-size:clamp(25px,7vw,34px)}h2{font-size:20px}button,input,a{border:0;border-radius:12px;min-height:46px;color:inherit;background:#303e4d;font:600 16px system-ui;cursor:pointer;padding:9px;text-align:center;touch-action:manipulation}input{width:100%;min-width:0;background:#10171f;border:1px solid #425162;font-size:19px}input:focus{outline:2px solid var(--lime)}input:invalid{border-color:salmon}.active,.ok{background:var(--lime);color:#15210b}nav{bottom:0;position:fixed;left:50%;transform:translateX(-50%);width:min(620px,100%);background:#10151bf5;padding:12px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #354050}nav button{flex:1;font-size:14px;padding:8px 3px}.hero{background:linear-gradient(115deg,#27393c,#1b282e);border-color:#415353}.bar{height:6px;background:#42505b;border-radius:9px;margin:10px 0;overflow:hidden}.bar i{display:block;background:var(--lime);height:100%}.set{display:grid;grid-template-columns:26px 1fr 1fr 48px;align-items:center;text-align:center;gap:8px;margin:7px 0}.set button{font-size:20px}label,summary{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px}input[type=checkbox]{width:21px;accent-color:var(--lime)}.month{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.month button{padding:1px;background:#151d26;border-radius:9px}.month .slot{background:#374a60}.month .logged{color:#15210b;background:var(--lime)}.month .sel{outline:2px solid #f3bc61}.full{width:100%;margin:5px 0}.muted{color:var(--dim);font-size:13px}#status{font-size:12px;letter-spacing:0;font-weight:500;max-width:65%;text-align:right}summary:before{content:'＋'}details[open] summary:before{content:'−'}button:disabled{opacity:.5}#date{margin:20px 0 6px}b{font-size:18px}#warn{color:#ffc580}a{display:block;text-decoration:none}
 </style>
 <header><span><em>▮❙</em> IRON / LOG</span><span id="status"></span></header><div id="warn"></div><script async src="https://accounts.google.com/gsi/client"></script>
@@ -7,7 +17,7 @@
 <div id="gate"><section class="hero"><small>ЛИЧНЫЙ ЖУРНАЛ</small><h1>Тренировки и прогресс</h1><p>Выбери аккаунт владельца Iron Log. После входа здесь откроется твой план.</p>
 <label id="rememberBox"><input id="remember" type="checkbox">Запомнить на этом устройстве</label><small>План и записи будут доступны без входа всем, кто откроет этот браузер.</small><div id="setup" hidden><p>Первый вход на устройстве. Открой персональную ссылку из чата или вставь ссылку на свою таблицу Iron Log.</p><input id="url" type="url" placeholder="https://docs.google.com/…"><button class="full" id="pair">Подключить таблицу</button></div></section></div>
 <button id="resolve" hidden class="full">Обновить из облака</button><div id="syncBar"><button class="active full" id="signin" hidden>Войти через Google</button></div>
-<main><p>Во время тренировки дождись отметки «Google · сохранено» перед выходом.</p><a href="./local.html">Локальный журнал без синхронизации →</a><p class="muted">Старые записи можно скачать в локальном журнале через «Контроль» и перенести после входа.</p></main><nav hidden></nav>
+<main><a href="./Iron-Log-Mobile.pdf" target="_blank" rel="noopener noreferrer">Руководство PDF</a><p>Во время тренировки дождись отметки «Google · сохранено» перед выходом.</p><a href="./local.html">Локальный журнал без синхронизации →</a><p class="muted">Старые записи можно скачать в локальном журнале через «Контроль» и перенести после входа.</p></main><nav hidden></nav>
 <style>
 dialog{background:#1b232d;color:inherit;width:min(94vw,460px);border:1px solid #465565;border-radius:22px;padding:18px;max-height:92dvh;overflow:auto}dialog::backdrop{background:#070b11ce}dialog label{display:block;color:#cad6e0;font-size:13px;margin:10px 0}dialog input,select{margin-top:5px;width:100%;text-align:left;background:#10171f;border:1px solid #425162;border-radius:12px;padding:10px;color:white;font:16px system-ui}dialog input[readonly]{color:#b0bec9}dialog .row>*{flex:1;min-width:0}#remove{color:#ffb8a7;background:transparent}.edit{background:transparent;color:var(--lime);font-size:14px;padding:4px 0}.card{scroll-margin:58px;overflow-wrap:anywhere}.card h2{flex:1;min-width:0}.card strong{max-width:48%}#warn:not(:empty){padding:8px 0}#rememberBox{font-size:15px}#status{text-align:right}#syncBar{position:sticky;top:0;z-index:2;background:#10151b}#syncBar button{font-size:14px}nav{z-index:3}
 </style>
@@ -303,7 +313,7 @@ async function bind(id){
  if(hash!=='C79665C2AE1B3B13E5031C6DB2C2E1C79DCF281F523974B0173C5014B22EE874'){
  $('#setup').hidden=false;$('#signin').hidden=true;return
  }
- book=id;restore();$('#setup').hidden=true;$('#signin').hidden=false;msg('')
+ book=id;if(new URLSearchParams(location.search).get('open')==='sheet'){location.replace(link());return}restore();$('#setup').hidden=true;$('#signin').hidden=false;msg('')
 }
 $('#resolve').onclick=async()=>{
  if(!confirm('Заменить изменения на этом устройстве данными Google? Несинхронизированные подходы будут потеряны.'))return
@@ -339,10 +349,30 @@ function calendar(){
  while(d.slice(0,7)===month.slice(0,7)){let g=data[d]?.group??schedule(d).g;s+='<button data-day="'+d+'" class="'+(data[d]?'logged':g>=0?'slot':'')+(d===date?' sel':'')+'">'+Number(d.slice(-2))+'<br>'+('АБС'[g]||'')+'</button>';d=plus(d,1)}
  return s+'</div><p>А · присед и жим<br>Б · тяга и спина<br>С · лёгкая тренировка по желанию</p><button class="full" id="now">Сегодня</button></section><h2>История</h2>'+Object.keys(data).sort().reverse().map(d=>'<button class="full" data-day="'+d+'">'+fmt(d)+' · '+titles[data[d].group??schedule(d).g]+'</button>').join('')
 }
+function resources(){
+ return `<section class="resources">
+ <h2>Руководство и таблица</h2>
+ <div class="actions"><a class="active" target="_blank" rel="noopener noreferrer" href="./Iron-Log-Mobile.pdf">Руководство PDF</a><a target="_blank" rel="noopener noreferrer" href="${link()}">Открыть Google Таблицы</a></div>
+ <details><summary>Как читать «Журнал»</summary>
+ <p>Одна строка соответствует одному подходу. Найди дату, упражнение и номер подхода в <strong>A–D</strong>. Записывай результаты в приложении. При сохранении оно заново формирует лист.</p>
+ <p><strong>E и F · план</strong><br>Вес и цель на подход. На тренировке ориентируйся на эти цифры и карточку упражнения.</p>
+ <p><strong>G и H · факт</strong><br>Вес и повторы, которые ты ввёл. Для планки смотри секунды. В L указаны единицы.</p>
+ <p class="example">Если план был 15 кг × 5, а получилось 15 кг × 4, в E и F останутся 15 и 5. В G и H проверь 15 и 4.</p>
+ <p><strong>I и J · решение и база</strong><br>«В процессе» означает, что заполнены не все подходы. После «Успех 1 из 2» повтори вес. При «Прибавке» или «Снизить» проверь новый план на следующую дату. В K указан долгосрочный ориентир.</p></details>
+ <details><summary>Как оценить прогресс в «Контроле»</summary>
+ <p>В строках 2–4 найди присед, жим или тягу. <strong>B</strong> показывает ориентир, <strong>C</strong> — лучший вес хотя бы с одним повтором, <strong>D</strong> — сколько килограммов осталось до ориентира.</p>
+ <p><strong>E · база</strong> помогает рассчитать рабочий вес. На разгрузке и после правки план может отличаться. <strong>F · прогресс</strong> показывает долю от ориентира.</p>
+ <p class="example">Пример для приседа. Лучшие 60 кг из 165 кг дают 36%. До цели осталось 105 кг. Если сегодня в плане 45 кг, смотри на 45 кг.</p>
+ <p>Сравнивай одинаковые движения. Пять повторов вместо четырёх с тем же весом тоже показывают рост. Внизу листа проверь число дней с подходами и дату обновления.</p></details>
+ <details><summary>Как сохранить и открыть без сети</summary>
+ <p>Скачай PDF заранее и открой его из файлов телефона. Для записи в Google нужен интернет. Перед выходом дождись «Google · сохранено».</p>
+ <a class="offline" href="./Iron-Log-Mobile.pdf" download="Iron-Log-Mobile.pdf">Скачать руководство · 7 страниц ↓</a></details>
+ </section>`
+}
 function control(){
  let a=build(data,today())
- return '<section class="hero"><small>КЛАССИКА　/　ДО 93 КГ</small><h1>Цель · 490 кг</h1><p>I разряд по сумме трёх движений на одном старте. Распределение по упражнениям примерное.</p></section>'+ex.slice(0,3).map(([name,,,,goal],i)=>'<section><div class="row"><h2>'+name+'</h2><strong>'+a.best[i]+' / '+goal+' кг</strong></div>'+bar(a.best[i],goal)+'<p>До ориентира '+Math.max(0,goal-a.best[i])+' кг · база '+a.base[i]+' кг</p></section>').join('')+
- '<section><h2>Как меняется план</h2><p>Здесь показан наибольший поднятый вес с повтором. Два полных занятия на одинаковом весе дают один шаг вверх. При разных весах берём наименьший. Недобор двух повторов снижает вес на шаг. Каждая четвёртая неделя легче.</p><p>Нулём отметь несделанные повторы. Пустое занятие пропускается.</p></section><section><h2>Облачный журнал</h2><button class="full" id="'+(trusted?'forget':'trust')+'">'+(trusted?'Забыть устройство':'Запомнить на этом устройстве')+'</button><p>Локальную копию видит любой, кто откроет этот браузер.<br>Вес и повторы сохраняются автоматически. Дождись отметки «Google · сохранено» перед выходом.</p><a target="_blank" href="'+link()+'">Открыть Google Таблицы</a><button class="full" id="backup">Скачать копию JSON</button><details><summary>Перенести прежние записи</summary><p>Выбери JSON из прежней версии. Уже заполненные даты останутся без изменений.</p><input type="file" id="import" accept=".json"></details><details><summary>Адреса приложения и таблицы</summary><div style="font:19px/1.6 Consolas,monospace;overflow-wrap:anywhere">'+location.origin+location.pathname+'#'+book+'<br><br>'+link()+'</div></details></section>'
+ return resources()+'<section class="hero"><small>КЛАССИКА　/　ДО 93 КГ</small><h1>Цель · 490 кг</h1><p>I разряд по сумме трёх движений на одном старте. Распределение по упражнениям примерное.</p></section>'+ex.slice(0,3).map(([name,,,,goal],i)=>'<section><div class="row"><h2>'+name+'</h2><strong>'+a.best[i]+' / '+goal+' кг</strong></div>'+bar(a.best[i],goal)+'<p>До ориентира '+Math.max(0,goal-a.best[i])+' кг · база '+a.base[i]+' кг</p></section>').join('')+
+ '<section><h2>Как меняется план</h2><p>Здесь показан наибольший поднятый вес с повтором. Два полных занятия на одинаковом весе дают один шаг вверх. При разных весах берём наименьший. Недобор двух повторов снижает вес на шаг. Каждая четвёртая неделя легче.</p><p>Нулём отметь несделанные повторы. Пустое занятие пропускается.</p></section><section><h2>Облачный журнал</h2><button class="full" id="'+(trusted?'forget':'trust')+'">'+(trusted?'Забыть устройство':'Запомнить на этом устройстве')+'</button><p>Локальную копию видит любой, кто откроет этот браузер.<br>Вес и повторы сохраняются автоматически. Дождись отметки «Google · сохранено» перед выходом.</p><button class="full" id="backup">Скачать копию JSON</button><details><summary>Перенести прежние записи</summary><p>Выбери JSON из прежней версии. Уже заполненные даты останутся без изменений.</p><input type="file" id="import" accept=".json"></details><details><summary>Адреса приложения и таблицы</summary><div style="font:19px/1.6 Consolas,monospace;overflow-wrap:anywhere">'+location.origin+location.pathname+'#'+book+'<br><br>'+link()+'</div></details></section>'
 }
 document.onchange=async e=>{
  if(e.target.id!=='import'||!e.target.files.length)return

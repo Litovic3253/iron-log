@@ -38,12 +38,23 @@
 <style>
 dialog{background:#1b232d;color:inherit;width:min(94vw,460px);border:1px solid #465565;border-radius:22px;padding:18px;max-height:92dvh;overflow:auto}dialog::backdrop{background:#070b11ce}dialog label{display:block;color:#cad6e0;font-size:13px;margin:10px 0}dialog input,select{margin-top:5px;width:100%;text-align:left;background:#10171f;border:1px solid #425162;border-radius:12px;padding:10px;color:white;font:16px system-ui}dialog input[readonly]{color:#b0bec9}dialog .row>*{flex:1;min-width:0}#remove{color:#ffb8a7;background:transparent}.edit{background:transparent;color:var(--lime);font-size:14px;padding:4px 0}.card{scroll-margin:58px;overflow-wrap:anywhere}.card h2{flex:1;min-width:0}.card strong{max-width:48%}#warn:not(:empty){padding:8px 0}#rememberBox{font-size:15px}#status{text-align:right}#syncBar{position:sticky;top:0;z-index:2;background:#10151b}#syncBar button{font-size:14px}nav{z-index:3}
 </style>
+<style>
+#restBar{position:fixed;bottom:calc(71px + env(safe-area-inset-bottom));width:min(100%,620px);left:50%;transform:translateX(-50%);background:#243441;border-top:2px solid var(--lime);padding:7px 12px;z-index:3}
+#restBar strong{font-size:23px;display:block;line-height:1.15}#restBar small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#restBar div{min-width:0;flex:1}
+body:has(#restBar:not([hidden])){padding-bottom:210px}html{scroll-padding-bottom:155px}
+.card>.edit{display:block}.card>small{display:block;margin-bottom:8px}.restLine{margin:10px 0}.restPick{width:88px;margin:0;padding:7px;min-height:44px}.restLine button{flex:1;font-size:15px}.planLine{display:block;margin-top:12px;color:#c0f767}.per{display:grid;grid-template-columns:26px 1fr 1fr;align-items:center;gap:6px}
+#allStats details{border-top:1px solid #394958;overflow-wrap:anywhere}#allStats summary{padding:10px 0;color:white}#allStats summary div{flex:1;min-width:0}#allStats summary small{display:block;margin-top:4px}#allStats button{font-size:14px;text-align:left}#allStats button small{display:block;margin-top:5px}#planner button{overflow-wrap:anywhere}#planner input{max-width:100%}
+</style>
+<aside id="restBar" class="row" hidden><div><small id="restName"></small><strong id="remaining" role="timer"></strong></div><button id="pauseRest">Пауза</button><button id="moreRest">+30 с</button><button id="stopRest" aria-label="Закрыть таймер">×</button></aside>
+<dialog id="planner"></dialog>
 <dialog id="editor"><form id="editForm">
 <small id="when"></small><h2 id="editTitle"></h2>
 <label id="pick">Из списка или своё<select id="kind"></select></label>
 <label>Упражнение<input id="ename" required maxlength="64" placeholder="Например, подъёмы на носки"></label>
-<div class="row"><label>Подходы<input type="number" inputmode="numeric" id="sets" min="1" max="12" required></label><label>Цель<input type="number" inputmode="numeric" id="target" min="1" max="999" required></label><label>Вес, кг<input type="number" inputmode="decimal" id="weight" min="0" max="999" step=".01" required></label></div>
-<label>Единицы цели<select id="unit"><option value="r">Повторения</option><option value="s">Секунды</option></select></label>
+<div class="row"><label>Подходы<input type="number" inputmode="numeric" id="sets" min="1" max="12" required></label><label>Единицы<select id="unit"><option value="r">Повторения</option><option value="s">Секунды</option></select></label></div>
+<div class="per muted"><span>№</span><span>Вес, кг</span><span id="unitText"></span></div><div id="targets"></div>
+<button type="button" class="full" id="repeatFirst">Как в первом подходе</button>
+
 <label>Заметка<input id="note" maxlength="160" placeholder="Техника, тренажёр или отдых"></label>
 <p id="editInfo"></p>
 <div class="row"><button id="cancel" type="button">Отмена</button><button id="apply" class="active">Сохранить</button></div>
@@ -76,6 +87,7 @@ for(let d=first;d<=end;d=plus(d,1)){
  const o=day.plan?.[id],custom=id>=ex.length
  let [name,start,reps,step,goal,hint]=ex[id]??[o.name,0,o.reps,o.kg?1:0,0,''],n=(id<2&&w>2?3:2)-(easy?1:0),kg=easy&&step?Math.max(step,Math.floor(base[id]*.9/step)*step):base[id]
  if(o){n=o.n;kg=o.kg;reps=o.reps}
+ const targets=o?.targets??Array.from({length:n},()=>({kg,reps})),mixed=targets.some(v=>v.kg!==kg||v.reps!==reps)
  const sec=custom?o.sec:[4,11].includes(id),note=o?.note
  let sets=Array.from({length:n},(_,i)=>day[id]?.[i]||{}),valid=s=>num(s.r)&&(!step||num(s.k)&&s.k>0),done=sets.filter(valid).length
  for(let s of sets)if(valid(s)&&s.r>0)best[id]=Math.max(best[id],s.k||0)
@@ -83,13 +95,13 @@ for(let d=first;d<=end;d=plus(d,1)){
  if(done===n){
  count+=n;action='Готово'
  if(step&&!custom){
- let low=Math.min(...sets.map(s=>s.k)),same=sets.every(s=>s.k===low),miss=sets.reduce((a,s)=>a+Math.max(0,reps-s.r),0),hard=day['h'+id]
- if(easy){if(miss>=2)base[id]=Math.max(step,base[id]-step);win[id]=false;action='Разгрузка'}
+ let low=Math.min(...sets.map(s=>s.k)),same=sets.every(s=>s.k===low),miss=sets.reduce((a,s,i)=>a+Math.max(0,targets[i].reps-s.r),0),hard=day['h'+id]
+ if(mixed){win[id]=false;action='Разные подходы · база сохранена'}else  if(easy){if(miss>=2)base[id]=Math.max(step,base[id]-step);win[id]=false;action='Разгрузка'}
  else if(miss>=2){base[id]=Math.max(Math.min(low,step),low-step);win[id]=false;action='Снизить'}
  else {let good=!miss&&!hard&&same,up=good&&win[id]&&low===base[id];base[id]=low+(up?step:0);win[id]=good&&!up;action=up?'Прибавка':good?'Успех 1 из 2':'Повторить'}
  }
  }
- return {id,sec,note,custom,name,n,kg,reps,sets,done,action,next:base[id],goal,hint,step,best:best[id]}
+ return {targets,mixed,id,sec,note,custom,name,n,kg,reps,sets,done,action,next:base[id],goal,hint,step,best:best[id]}
  })
  history.push({d,w,g,easy,items})
 }
@@ -111,6 +123,7 @@ function validate(x){
  if(i>=ex.length&&!o)throw Error('format')
  if(o&&(!Number.isInteger(o.n)||o.n<1||o.n>12||!Number.isInteger(o.reps)||o.reps<1||o.reps>999||!num(o.kg)||o.kg<0||o.kg>999||typeof o.name!=='string'||o.name.length>64))throw Error('format')
  if(x[i]&&(!Array.isArray(x[i])||x[i].some(s=>s&&[s.k,s.r].some(v=>v!=null&&!num(v)))))throw Error('format')
+ if(o?.targets!==undefined&&(!Array.isArray(o.targets)||o.targets.length!==o.n||o.targets.some(v=>!v||!Number.isInteger(v.reps)||v.reps<1||v.reps>999||!num(v.kg)||v.kg<0||v.kg>999||!!v.kg!==!!o.kg)))throw Error('format')
  }
 }
 const dlg=$('#editor'),form=$('#editForm')
@@ -132,11 +145,25 @@ function editor(id){
  $('#ename').value=o.name??e?.[0]??''
  $('#ename').readOnly=!custom
  $('#sets').value=o.n??2
- $('#target').value=o.reps??e?.[2]??10
- $('#weight').value=o.kg??(e?build(data,date).base[i]:0)
- $('#weight').disabled=!custom&&!e[3];$('#weight').min=custom||!e[3]?'0':'0.01'
+ const box=$('#targets'),body=!custom&&!e[3]
+ box.innerHTML=''
+ function resize(){
+ let n=+$('#sets').value
+ if(!Number.isInteger(n)||n<1||n>12)return
+ while(box.children.length>n)box.lastElementChild.remove()
+ while(box.children.length<n){
+ let j=box.children.length,prev=box.lastElementChild?.children,v=o.targets?.[j]
+ let k=v?.kg??prev?.[1].value??o.kg??(e?build(data,date).base[i]:0),r=v?.reps??prev?.[2].value??o.reps??e?.[2]??10
+ box.insertAdjacentHTML('beforeend','<div class="per"><span>'+(j+1)+'</span><input aria-label="Вес '+(j+1)+'" type="number" inputmode="decimal" step=".01" min="'+(custom||body?0:.01)+'" max="999" required '+(body?'disabled':'')+' value="'+Number(k)+'"><input aria-label="Повторы или секунды '+(j+1)+'" type="number" inputmode="numeric" min="1" max="999" required value="'+Number(r)+'"></div>')
+ }
+ }
+ $('#sets').oninput=resize;resize()
+ $('#repeatFirst').onclick=()=>{for(const row of box.children)for(let f of [1,2])row.children[f].value=box.firstElementChild.children[f].value}
+
+
  $('#unit').disabled=!custom
  $('#unit').value=([4,11].includes(i)||o.sec)?'s':'r'
+ $('#unit').onchange=()=>$('#unitText').textContent=$('#unit').value==='s'?'Секунды':'Повторы';$('#unit').onchange()
  $('#note').value=day.plan?.[i]?.note||''
  $('#editInfo').textContent=custom?'Для упражнения без отягощения укажи 0 кг.':'Для замены движения убери его и добавь другое. Результаты останутся привязаны к исходному упражнению.'
  }
@@ -152,12 +179,13 @@ form.onsubmit=e=>{
  day.order=[...(day.order??(schedule(date).g<0&&!data[date]?[]:groups[day.group]))]
  day.plan??={}
  const i=editing??($('#kind').value===''?Math.max(ex.length-1,...Object.keys(day.plan).map(Number).filter(Number.isSafeInteger))+1:+$('#kind').value)
- const name=$('#ename').value.trim(),n=+$('#sets').value,kg=+$('#weight').value
+ const targets=Array.from($('#targets').children,row=>({kg:+row.children[1].value,reps:+row.children[2].value})),{kg,reps}=targets[0],name=$('#ename').value.trim(),n=targets.length
+ if(targets.some(t=>!!t.kg!==!!kg))return alert('Укажи вес во всех подходах или поставь везде 0 для собственного веса.')
  if(!name)return $('#ename').focus()
  if(editing==null&&day.order.length>=32)return alert('В одном дне доступно до 32 упражнений.')
  if(day[i]?.slice(n).some(s=>s&&(s.k!=null||s.r!=null))&&!confirm('Лишние подходы будут скрыты из отчёта. Чтобы вернуть их, увеличь число подходов. Продолжить?'))return
  if(i>=ex.length&&day[i]?.some(s=>s&&(s.k!=null||s.r!=null))&&(day.plan[i].sec!==($('#unit').value==='s')||!!kg!==!!day.plan[i].kg))return alert('В этом упражнении уже есть данные. Для смены единиц добавь новое упражнение.')
- day.plan[i]={name,n,kg,reps:+$('#target').value,sec:$('#unit').value==='s',note:$('#note').value.trim()}
+ day.plan[i]={name,n,kg,reps,targets,sec:$('#unit').value==='s',note:$('#note').value.trim()}
  if(!day.order.includes(i))day.order.push(i)
  commitDay(day,i)
 }
@@ -206,6 +234,7 @@ document.addEventListener('click',e=>{
  if(e.isTrusted&&e.target.closest('[data-fill],[data-edit],#newExercise,[data-tab],[data-set]'))reconnect()
 },true)
 function rollover(){
+ if($('#planner').open)return
  if(lastDay!==today()&&ready&&!dlg.open){
  if(date===lastDay)pick(today())
  lastDay=today()
@@ -240,8 +269,8 @@ function requestsFor(data,today,previous){
  const oldEnd=plus(Object.keys(previous).concat(today).sort().pop(),28)
  const oldCount=1+build(previous,oldEnd).history.reduce((n,t)=>n+t.items.reduce((k,x)=>k+x.n,0),0)
  const dates=Object.keys(data).sort(),requests=[]
- let a=build(data,today),rows=[['Дата','День','Движение','Подход','План кг','Цель','Факт кг','Факт','Решение','База кг','Ориентир','Ед.']]
- for(let t of build(data,plus(dates.concat(today).sort().pop(),28)).history.sort((a,b)=>(a.d>today)-(b.d>today)||(a.d>today?a.d.localeCompare(b.d):b.d.localeCompare(a.d))))for(let x of t.items)x.sets.forEach((s,i)=>rows.push([t.d,'АБС'[t.g],x.name,i+1,x.kg||'',x.reps,s.k??'',s.r??'',x.action,x.next||'',x.goal||'',x.sec?'сек':'повт']))
+ let a=build(data,today),rows=[['Дата','День','Движение','Подход','План кг','План повт./с','Факт кг','Факт','Решение','База кг','Ориентир','Ед.']]
+ for(let t of build(data,plus(dates.concat(today).sort().pop(),28)).history.sort((a,b)=>(a.d>today)-(b.d>today)||(a.d>today?a.d.localeCompare(b.d):b.d.localeCompare(a.d))))for(let x of t.items)x.sets.forEach((s,i)=>rows.push([t.d,data[t.d]?.order?'Свой':'АБС'[t.g],x.name,i+1,x.targets[i].kg||'',x.targets[i].reps,s.k??'',s.r??'',x.action,x.next||'',x.goal||'',x.sec?'сек':'повт']))
 
  const stats=[['Движение','Ориентир','Лучший, кг','Осталось','База, кг','Прогресс'],...ex.slice(0,3).map(([name,,,,goal],i)=>[name,goal,a.best[i],Math.max(0,goal-a.best[i]),a.base[i],a.best[i]/goal]),['Цель I разряда',490,'','','',''],['Дней с подходами',a.history.filter(t=>t.items.some(x=>x.done)).length,'','','',''],['Обновлено',today,'','','','']]
 
@@ -289,7 +318,7 @@ async function connect(res){
  localStorage.ironBook=book
  const initial=!$('#gate').hidden
  $('#gate').hidden=true;$('nav').hidden=false
- if(initial||changed&&!dlg.open&&!document.activeElement?.matches('[data-set]'))render()
+ if(initial||changed&&!dlg.open&&!$('#planner').open&&!document.activeElement?.matches('[data-set]'))render()
  persist()
  $('#signin').hidden=true;msg('');stat('Google · подключено');send()
  }catch(err){fail(err)}
@@ -360,32 +389,98 @@ function technique(id){
  <p class="cue"><strong>Проверь себя</strong><br>${check}</p><p><strong>В журнал</strong><br>${record}</p>
  <a href="${url}" target="_blank" rel="noopener noreferrer" class="demo">Посмотреть движение ↗</a></details>`
 }
+const plans=[...groups,[1,5,3,12],[0,10,7,4],[12,13,6],[]],labels=[...titles,'Верх тела','Ноги и корпус','Руки и спина','С чистого листа']
+const hasFacts=d=>Object.entries(d||{}).some(([k,a])=>/^\d+$/.test(k)&&Array.isArray(a)&&a.some(s=>s&&(s.k!=null||s.r!=null)))
+const planner=$('#planner')
+function choosePlan(){
+ const used=hasFacts(data[date])
+ planner.innerHTML='<small>'+fmt(date)+'</small><h2>План на день</h2><p>'+(used?'Здесь уже есть результаты. Добавляй упражнения или меняй подходы в журнале. Замена всего дня отключена.':'Выбери вариант и настрой подходы в журнале. При копировании переносятся только план и заметки.')+'</p>'+
+ (used?'<button class="full active" id="appendOne">＋ Добавить упражнение</button>':labels.map((v,i)=>'<button class="full" data-template="'+i+'">'+v+(plans[i].length?' · '+plans[i].length+' упр.':'')+'</button>').join('')+
+ '<label>Скопировать план с даты<input type="date" id="copyDate" min="'+first+'" max="2099-12-31" value="'+(Object.keys(data).filter(d=>d<date).sort().pop()||first)+'"></label><button class="full active" id="copyPlan">Скопировать на '+fmt(date)+'</button>')+'<button class="full" id="closePlan">Закрыть</button>'
+ planner.showModal()
+}
+function applyPlan(i){
+ if(hasFacts(data[date]))return
+ let day={group:i<3?i:Math.max(schedule(date).g,0),order:plans[i]?.slice()}
+ if(i===-1){
+ const from=$('#copyDate').value
+ if(!from||!$('#copyDate').validity.valid||from===date)return alert('Выбери другую дату с тренировкой.')
+ const t=build(data,from).history.at(-1)
+ if(t?.d!==from||!t.items.length)return alert('Нет тренировки на выбранную дату.')
+ day={group:t.g,order:t.items.map(x=>x.id),plan:{}}
+ for(let {id,name,n,kg,reps,sec,note,targets} of t.items)day.plan[id]={name,n,kg,reps,sec,note,targets:structuredClone(targets)}
+ }
+ if(data[date]&&!confirm('Заменить текущий план на '+fmt(date)+'?'))return
+ planner.close();commitDay(day)
+ if(!day.order.length)editor(null)
+}
+let deadline=0,left=0
+const clockText=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
+function tick(){
+ if($('#restBar').hidden)return
+ if(deadline)left=Math.max(0,Math.ceil((deadline-Date.now())/1000))
+ $('#remaining').textContent=left?clockText(left):'Готово'
+ $('#pauseRest').disabled=!left
+ $('#pauseRest').textContent=deadline?'Пауза':'Далее'
+}
+function startRest(id){
+ const x=current().items.find(x=>x.id===+id)
+ deadline=Date.now()+1000*Number($('#duration'+id).value)
+ $('#restName').textContent=x.name
+ $('#restBar').hidden=false;tick()
+}
+setInterval(tick,400);document.addEventListener('visibilitychange',tick)
+const durations=new Map()
+document.addEventListener('change',e=>{if(e.target.matches('.restPick'))durations.set(+e.target.id.slice(8),+e.target.value)})
+function restLine(id){
+ const def=durations.get(id)??(id<3?180:90)
+ return '<div class="row restLine"><button data-rest="'+id+'">▶ Отдых</button><select aria-label="Время отдыха" class="restPick" id="duration'+id+'">'+[30,45,60,90,120,150,180,210,240,300].map(s=>'<option value="'+s+'" '+(s===def?'selected':'')+'>'+clockText(s)+'</option>').join('')+'</select></div>'
+}
+function allStats(a){
+ const list=new Map()
+ for(const t of a.history)for(const x of t.items){
+ const sets=x.sets.filter(s=>s.r>0&&(!x.step||s.k>0))
+ if(!sets.length)continue
+ const key=x.name.toLowerCase().trim().replace(/\s+/g,' ')+':'+!!x.sec+':'+!!x.step
+ if(!list.has(key))list.set(key,{name:x.name,sec:x.sec,days:new Map()})
+ const days=list.get(key).days
+ days.set(t.d,[...(days.get(t.d)||[]),...sets])
+ }
+ return '<section id="allStats"><h2>Все упражнения · '+list.size+'</h2><p>Открой упражнение, чтобы увидеть рабочие подходы по датам. Учитываются выполненные повторы и секунды до сегодняшнего дня.</p>'+
+ ([...list.values()].sort((a,b)=>a.name.localeCompare(b.name,'ru')).map(({name,sec,days})=>{
+ let sets=[...days.values()].flat(),unit=sec?' с':' повт.',show=s=>(s.k?s.k+' кг × ':'')+s.r+unit
+ const best=sets.reduce((a,b)=>(b.k||0)>(a.k||0)||((b.k||0)===(a.k||0)&&b.r>a.r)?b:a)
+ return '<details><summary><div>'+esc(name)+'<small>Тренировок '+days.size+' · подходов '+sets.length+'</small><strong>Лучший · '+show(best)+'</strong></div></summary><p>Всего '+sets.reduce((n,s)=>n+s.r,0)+unit+'</p>'+[...days].reverse().map(([d,ss])=>'<button class="full" data-day="'+d+'">'+fmt(d)+' · '+d.slice(0,4)+' ↗<small>'+ss.map(show).join(' / ')+'</small></button>').join('')+'</details>'
+ }).join('')||'<p>Здесь появятся и свои упражнения после первого выполненного подхода.</p>')+'</section>'
+}
 function workout(){
  let t=current(),day=data[date]||{},head='<div id="date" class="row"><button id="prev" aria-label="Назад">←</button><button id="now">'+(date===today()?'Сегодня · ':'')+fmt(date)+'</button><button id="next" aria-label="Вперёд">→</button></div>'
+ if(date>=first)head+='<button class="full" id="planDay">План на день · варианты и копирование</button>'
  if(!t||t.d!==date)return head+(date>=first?'<button class="full active" id="newExercise">＋ Своё упражнение</button>':'')+'<section><h1>Восстановление</h1><p>День без обязательной нагрузки.</p>'+(date>=first?titles.map((v,i)=>'<button class="full" data-add="'+i+'">Добавить · '+v+'</button>').join(''):'Старт 22 декабря 2026')+'</section>'
- return head+'<section class="hero"><small>НЕДЕЛЯ '+t.w+'　/　'+'АБС'[t.g]+(t.g===2?' • по желанию':'')+(t.easy?' • разгрузка':'')+'</small><h1>'+(day.order?'Моя тренировка':titles[t.g])+'</h1><p>'+t.items.length+' упр. · разминка 5–8 мин</p><div id="progress">'+progress(t)+'</div><small>Пробные веса с грифом. Оставляй 2–3 повтора в запасе. При боли остановись.</small></section><button class="full active" id="newExercise">＋ Добавить упражнение</button>'+removed(day)+t.items.map(x=>{
+ return head+'<section class="hero"><small>НЕДЕЛЯ '+t.w+'　/　'+(day.order?'Свой план':'АБС'[t.g]+(t.g===2?' • по желанию':''))+(t.easy?' • разгрузка':'')+'</small><h1>'+(day.order?'Моя тренировка':titles[t.g])+'</h1><p>'+t.items.length+' упр. · разминка 5–8 мин</p><div id="progress">'+progress(t)+'</div><small>Пробные веса с грифом. Оставляй 2–3 повтора в запасе. При боли остановись.</small></section><button class="full active" id="newExercise">＋ Добавить упражнение</button>'+removed(day)+t.items.map(x=>{
  let {id,name,n,kg,reps,sets,goal,step}=x
  name=esc(name)
- return '<section class="card" id="card'+id+'"><div class="row"><h2>'+name+'</h2><strong>'+n+' × '+reps+(x.sec?' с':id===7?' / ногу':'')+(step?' · '+kg+' кг':'')+'</strong></div><button class="edit" data-edit="'+id+'">Изменить / убрать</button>'+(x.note?'<p>'+esc(x.note)+'</p>':'')+
+ return '<section class="card" id="card'+id+'"><div class="row"><h2>'+name+'</h2><strong>'+ (x.mixed?'Подходы · '+n:n+' × '+reps+(x.sec?' с':id===7?' / ногу':'')+(step?' · '+kg+' кг':''))+'</strong></div><button class="edit" data-edit="'+id+'">Изменить / убрать</button>'+(x.note?'<p>'+esc(x.note)+'</p>':'')+
  (goal?'<small id="best'+id+'">Лучший вес '+x.best+' / ориентир '+goal+' кг</small>':'')+
- (x.custom?'':technique(id))+'<div class="set muted"><span>№</span><span>'+(step?'Вес, кг':'Свой вес')+'</span><span>'+(x.sec?'Секунды':'Повторы')+'</span><span>План</span></div>'+
- sets.map((s,i)=>'<div class="set"><span>'+(i+1)+'</span>'+['k','r'].map(f=>'<input type="number" aria-label="'+name+' '+(i+1)+(f==='k'?' вес':' повторения')+'" min="'+(f==='k'?0.1:0)+'" max="999" step="'+(f==='k'?'0.01':'1')+'" inputmode="'+(f==='k'?'decimal':'numeric')+'" data-set="'+id+','+i+','+f+'" placeholder="'+(f==='k'?kg||'—':reps)+'" value="'+(s[f]??'')+'" '+(!step&&f==='k'?'disabled':'')+'>').join('')+'<button aria-label="По плану" data-fill="'+id+','+i+'" class="'+(num(s.r)&&(!step||s.k>0)?'ok':'')+'">✓</button></div>').join('')+
- (step&&!x.custom?'<label><input type="checkbox" data-hard="'+id+'" '+(day['h'+id]?'checked':'')+'> Тяжело • не повышать</label>':'')+'<small id="tip'+id+'">'+advice(x)+'</small></section>'
+ (x.custom?'':technique(id))+restLine(id)+'<div class="set muted"><span>№</span><span>'+(step?'Вес, кг':'Свой вес')+'</span><span>'+(x.sec?'Секунды':'Повторы')+'</span><span>План</span></div>'+
+ sets.map((s,i)=>'<small class="planLine">План '+(i+1)+' · '+(step?x.targets[i].kg+' кг × ':'')+x.targets[i].reps+(x.sec?' с':id===7?' на ногу':' повт.')+'</small><div class="set"><span>'+(i+1)+'</span>'+['k','r'].map(f=>'<input type="number" aria-label="'+name+' '+(i+1)+(f==='k'?' вес':' повторения')+'" min="'+(f==='k'?0.1:0)+'" max="999" step="'+(f==='k'?'0.01':'1')+'" inputmode="'+(f==='k'?'decimal':'numeric')+'" data-set="'+id+','+i+','+f+'" placeholder="'+(f==='k'?x.targets[i].kg||'—':x.targets[i].reps)+'" value="'+(s[f]??'')+'" '+(!step&&f==='k'?'disabled':'')+'>').join('')+'<button aria-label="По плану" data-fill="'+id+','+i+'" class="'+(num(s.r)&&(!step||s.k>0)?'ok':'')+'">✓</button></div>').join('')+
+ (step&&!x.custom&&!x.mixed?'<label><input type="checkbox" data-hard="'+id+'" '+(day['h'+id]?'checked':'')+'> Тяжело • не повышать</label>':'')+'<small id="tip'+id+'">'+advice(x)+'</small></section>'
  }).join('')+'<button class="full active" id="forward">Следующее занятие →</button>'
 }
 function calendar(){
  let t=new Date(month+'T12:00'),d=month,s='<section><div class="row"><button id="back">←</button><h2>'+t.toLocaleDateString('ru',{month:'long',year:'numeric'})+'</h2><button id="ahead">→</button></div><p>Синий — план · зелёный — есть записи</p><div class="month">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>'<small>'+x+'</small>').join('')+'<i></i>'.repeat((t.getDay()+6)%7)
- while(d.slice(0,7)===month.slice(0,7)){let g=data[d]?.group??schedule(d).g;s+='<button data-day="'+d+'" class="'+(data[d]?'logged':g>=0?'slot':'')+(d===date?' sel':'')+'">'+Number(d.slice(-2))+'<br>'+('АБС'[g]||'')+'</button>';d=plus(d,1)}
- return s+'</div><p>А · присед и жим<br>Б · тяга и спина<br>С · лёгкая тренировка по желанию</p><button class="full" id="now">Сегодня</button></section><h2>История</h2>'+Object.keys(data).sort().reverse().map(d=>'<button class="full" data-day="'+d+'">'+fmt(d)+' · '+titles[data[d].group??schedule(d).g]+'</button>').join('')
+ while(d.slice(0,7)===month.slice(0,7)){let g=data[d]?.group??schedule(d).g;s+='<button data-day="'+d+'" class="'+(hasFacts(data[d])?'logged':g>=0?'slot':'')+(d===date?' sel':'')+'">'+Number(d.slice(-2))+'<br>'+(data[d]?.order?'✎':'АБС'[g]||'')+'</button>';d=plus(d,1)}
+ return s+'</div><p>✎ · свой план<br>А · присед и жим<br>Б · тяга и спина<br>С · лёгкая тренировка по желанию</p><button class="full" id="now">Сегодня</button></section><h2>Мои даты</h2>'+Object.keys(data).sort().reverse().map(d=>'<button class="full" data-day="'+d+'">'+fmt(d)+' · '+(data[d].order?'Свой план':titles[data[d].group])+'</button>').join('')
 }
 function resources(){
  return `<section class="resources">
  <h2>Руководство и таблица</h2>
  <div class="actions"><a class="active" target="_blank" rel="noopener noreferrer" href="./Iron-Log-Mobile.pdf">Руководство PDF</a><a target="_blank" rel="noopener noreferrer" href="${link()}">Открыть Google Таблицы</a></div>
  <a class="movesBook full" href="./Iron-Log-Exercises.pdf" target="_blank" rel="noopener noreferrer">Техника упражнений · PDF</a>
+ <details><summary>План и отдых между подходами</summary><p>Выбери дату в календаре и нажми «План на день». Собери тренировку с нуля или скопируй другую. В «Изменить / убрать» задай вес и повторы для каждого подхода. Кнопка ✓ дополнит пустые поля по плану и запустит отдых. При ручном вводе нажми «▶ Отдых». Длительность можно выбрать рядом.</p></details>
  <details><summary>Как читать «Журнал»</summary>
  <p>Одна строка соответствует одному подходу. Найди дату, упражнение и номер подхода в <strong>A–D</strong>. Записывай результаты в приложении. При сохранении оно заново формирует лист.</p>
- <p><strong>E и F · план</strong><br>Вес и цель на подход. На тренировке ориентируйся на эти цифры и карточку упражнения.</p>
+ <p><strong>E и F · план</strong><br>Вес и повторы или секунды на подход. На тренировке ориентируйся на эти цифры и карточку упражнения.</p>
  <p><strong>G и H · факт</strong><br>Вес и повторы, которые ты ввёл. Для планки смотри секунды. В L указаны единицы.</p>
  <p class="example">Если план был 15 кг × 5, а получилось 15 кг × 4, в E и F останутся 15 и 5. В G и H проверь 15 и 4.</p>
  <p><strong>I и J · решение и база</strong><br>«В процессе» означает, что заполнены не все подходы. После «Успех 1 из 2» повтори вес. При «Прибавке» или «Снизить» проверь новый план на следующую дату. В K указан долгосрочный ориентир.</p></details>
@@ -471,8 +566,8 @@ function trends(a){
 }
 function control(){
  let a=build(data,today())
- return rankCard(a)+trends(a)+resources()+
- '<section><h2>Как меняется план</h2><p>Здесь показан наибольший поднятый вес с повтором. Два полных занятия на одинаковом весе дают один шаг вверх. При разных весах берём наименьший. Недобор двух повторов снижает вес на шаг. Каждая четвёртая неделя легче.</p><p>Нулём отметь несделанные повторы. Пустое занятие пропускается.</p></section><section><h2>Облачный журнал</h2><button class="full" id="'+(trusted?'forget':'trust')+'">'+(trusted?'Забыть устройство':'Запомнить на этом устройстве')+'</button><p>Локальную копию видит любой, кто откроет этот браузер.<br>Вес и повторы сохраняются автоматически. Дождись отметки «Google · сохранено» перед выходом.</p><button class="full" id="backup">Скачать копию JSON</button><details><summary>Перенести прежние записи</summary><p>Выбери JSON из прежней версии. Уже заполненные даты останутся без изменений.</p><input type="file" id="import" accept=".json"></details><details><summary>Адреса приложения и таблицы</summary><div style="font:19px/1.6 Consolas,monospace;overflow-wrap:anywhere">'+location.origin+location.pathname+'#'+book+'<br><br>'+link()+'</div></details></section>'
+ return rankCard(a)+allStats(a)+trends(a)+resources()+
+ '<section><h2>Как меняется план</h2><p>Здесь показан наибольший поднятый вес с повтором. Два полных занятия на одинаковом весе дают один шаг вверх. Если в плане заданы разные веса или повторы, базовый вес сохраняется. При одинаковом плане и разных фактических весах берём наименьший. Недобор двух повторов снижает вес на шаг. Каждая четвёртая неделя легче.</p><p>Нулём отметь несделанные повторы. Пустое занятие пропускается.</p></section><section><h2>Облачный журнал</h2><button class="full" id="'+(trusted?'forget':'trust')+'">'+(trusted?'Забыть устройство':'Запомнить на этом устройстве')+'</button><p>Локальную копию видит любой, кто откроет этот браузер.<br>Вес и повторы сохраняются автоматически. Дождись отметки «Google · сохранено» перед выходом.</p><button class="full" id="backup">Скачать копию JSON</button><details><summary>Перенести прежние записи</summary><p>Выбери JSON из прежней версии. Уже заполненные даты останутся без изменений.</p><input type="file" id="import" accept=".json"></details><details><summary>Адреса приложения и таблицы</summary><div style="font:19px/1.6 Consolas,monospace;overflow-wrap:anywhere">'+location.origin+location.pathname+'#'+book+'<br><br>'+link()+'</div></details></section>'
 }
 document.onchange=async e=>{
  if(e.target.id!=='import'||!e.target.files.length)return
@@ -510,6 +605,17 @@ document.oninput=e=>{
 }
 document.onclick=e=>{
  let b=e.target.closest('button');if(!b)return
+ switch(b.id){
+ case 'planDay':return choosePlan()
+ case 'appendOne':planner.close();return editor(null)
+ case 'closePlan':return planner.close()
+ case 'copyPlan':return applyPlan(-1)
+ case 'stopRest':$('#restBar').hidden=true;return
+ case 'pauseRest':tick();deadline=deadline?0:Date.now()+left*1000;return tick()
+ case 'moreRest':tick();left+=30;if(deadline)deadline=Date.now()+left*1000;return tick()
+ }
+ if(b.dataset.template!=null)return applyPlan(+b.dataset.template)
+ if(b.dataset.rest!=null)return startRest(b.dataset.rest)
  let {tab:t,day,add,fill}=b.dataset
  if(b.id==='toHelp')return $('.resources').scrollIntoView({block:'start'})
  if(b.dataset.week!=null||b.dataset.end!=null){
@@ -524,7 +630,7 @@ document.onclick=e=>{
  if(b.dataset.edit!=null)return editor(+b.dataset.edit)
  if(b.dataset.restore!=null){
  const d=structuredClone(data[date]),i=+b.dataset.restore
- d.order.push(i);return commitDay(d,i)
+ if(d.order.length>=32)return alert('Уже 32 упражнения.');d.order.push(i);return commitDay(d,i)
  }
  if(b.id==='trust'){
  trusted=true;persist();render();return
@@ -538,10 +644,10 @@ document.onclick=e=>{
  }
  if(t!=null){if(+t===2){weekEnd=0;chosenWeek=0}tab=+t;render();scrollTo(0,0);return}
  if(day)return pick(day)
- if(add!=null){data[date]={group:+add,ts:Date.now()};save();return render()}
+ if(add!=null){if(data[date])return;data[date]={group:+add,ts:Date.now()};save();return render()}
  if(fill){let [id,i]=fill.split(','),x=current().items.find(z=>z.id===+id),s=(touch()[id]??=[])[i]??={}
- for(let f of ['k','r']){let el=$('[data-set="'+fill+','+f+'"]');if(!el.disabled&&el.value===''&&el.validity.valid){s[f]=f==='k'?x.kg:x.reps;el.value=s[f]}}
- update(+id);return}
+ for(let f of ['k','r']){let el=$('[data-set="'+fill+','+f+'"]');if(!el.disabled&&el.value===''&&el.validity.valid){s[f]=f==='k'?x.targets[i].kg:x.targets[i].reps;el.value=s[f]}}
+ update(+id);if(s.r>0&&(!x.step||s.k>0))startRest(id);return}
  switch(b.id){
  case 'now':return pick(today())
  case 'prev':return pick(plus(date,-1))

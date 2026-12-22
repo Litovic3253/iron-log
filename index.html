@@ -16,8 +16,10 @@ const first='2026-12-22',ex=[
 ['Лёгкий присед',10,5,2.5,0,'Контролируй спуск. Оставь большой запас.'],
 ['Жим гантелей',2,10,1,0,'Сидя со спинкой. Укажи вес одной гантели.'],
 ['Сгибание ног',5,12,2.5,0,'В тренажёре, таз прижат.'],
-['Боковая планка',0,15,0,0,'На локте. Введи секунды на одну сторону.']]
-const groups=[[0,1,3,4],[2,5,6,7],[8,9,10,11]],titles=['Присед и жим','Тяга и спина','Лёгкий день']
+['Боковая планка',0,15,0,0,'На локте. Введи секунды на одну сторону.'],
+['Бицепс · сгибания',2,10,1,0,'Гантели, вес одной. Ладони вверх, локти у корпуса, без раскачки. 10 повторов каждой рукой.'],
+['Бицепс · молотки',2,10,1,0,'Вес одной гантели. Ладони друг к другу, плечи неподвижны. Опускай медленно.']]
+const groups=[[0,1,3,12,4],[2,5,6,13,7],[8,9,10,11]],titles=['Присед и жим','Тяга и спина','Лёгкий день']
 function iso(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function plus(d,n){let t=new Date(d+'T12:00');t.setDate(t.getDate()+n);return iso(t)}
 function schedule(d){let n=(Date.parse(d)-Date.parse(first))/86400000,w=Math.floor(n/7)+1;return {w,g:n<0?-1:[0,3,w>=3?5:-1].indexOf(n%7),easy:w%4===0}}
@@ -79,7 +81,7 @@ function advice(x){return x.done===x.n?x.action+(x.step?' · базовый ве
 function workout(){
  let t=current(),day=data[date]||{},head='<div id="date" class="row"><button id="prev" aria-label="Назад">←</button><button id="now">'+(date===today()?'Сегодня · ':'')+fmt(date)+'</button><button id="next" aria-label="Вперёд">→</button></div>'
  if(!t||t.d!==date)return head+'<section><h1>Восстановление</h1><p>День без обязательной нагрузки.</p>'+(date>=first?titles.map((v,i)=>'<button class="full" data-add="'+i+'">Добавить · '+v+'</button>').join(''):'Старт 22 декабря 2026')+'</section>'
- return head+'<section class="hero"><small>НЕДЕЛЯ '+t.w+'　/　'+'АБС'[t.g]+(t.g===2?' • по желанию':'')+(t.easy?' • разгрузка':'')+'</small><h1>'+titles[t.g]+'</h1><p>4 упражнения · разминка 5–8 мин</p><div id="progress">'+progress(t)+'</div><small>Пробные веса с грифом. Оставляй 2–3 повтора в запасе. При боли остановись.</small></section>'+t.items.map(x=>{
+ return head+'<section class="hero"><small>НЕДЕЛЯ '+t.w+'　/　'+'АБС'[t.g]+(t.g===2?' • по желанию':'')+(t.easy?' • разгрузка':'')+'</small><h1>'+titles[t.g]+'</h1><p>'+t.items.length+' упр. · разминка 5–8 мин</p><div id="progress">'+progress(t)+'</div><small>Пробные веса с грифом. Оставляй 2–3 повтора в запасе. При боли остановись.</small></section>'+t.items.map(x=>{
  let {id,name,n,kg,reps,sets,goal,step}=x
  return '<section><div class="row"><h2>'+name+'</h2><strong>'+n+' × '+reps+(step?' · '+kg+' кг':id===7?' / ногу':' с')+'</strong></div>'+
  (goal?'<small id="best'+id+'">Лучший вес '+x.best+' / ориентир '+goal+' кг</small>':'')+

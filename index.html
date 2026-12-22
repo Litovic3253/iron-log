@@ -1,13 +1,243 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10151b"><meta name="referrer" content="no-referrer"><title>Iron Log · Вход</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10151b"><meta name="referrer" content="no-referrer"><title>IRON / Журнал силы</title>
 <style>
-*{box-sizing:border-box}body{margin:0 auto;background:#10151b;color:#f5f7fa;font:16px/1.5 system-ui,sans-serif;max-width:510px;padding:26px 20px}header{font-weight:900;letter-spacing:1.6px;display:flex;align-items:center;gap:12px}svg{color:#c0f767}section{border-radius:24px;padding:22px;margin:26px 0;background:linear-gradient(130deg,#223135,#1a222e);border:1px solid #354450}h1{font-size:clamp(28px,8vw,40px);line-height:1.12;letter-spacing:-1.3px;margin:18px 0}p,summary{color:#bccbd7;font-size:15px}p{margin:12px 0 20px}small{color:#c0f767;font-weight:650;letter-spacing:1px}a,button{display:block;width:100%;padding:15px;border-radius:14px;border:none;text-align:center;text-decoration:none;background:#c0f767;color:#111a10;font:700 16px system-ui;cursor:pointer}summary{cursor:pointer;padding:14px 0}details{border-bottom:1px solid #34404f}button,details a{background:#2c3949;color:white;margin-bottom:12px}#old{background:#202a35;border-radius:16px;padding:14px}a:focus-visible,button:focus-visible{outline:3px solid white;outline-offset:3px}
+*{box-sizing:border-box}body{margin:0 auto;background:#10151b;color:#f5f7fa;font:16px/1.45 system-ui,sans-serif;max-width:620px;padding:18px 14px 120px;font-variant-numeric:tabular-nums;--lime:#c0f767;--dim:#afbdcc;color-scheme:dark}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:6px}header{font-weight:900;letter-spacing:1px}strong,em{color:var(--lime);font-style:normal}small,p,summary{font-size:14px;color:var(--dim)}p{margin:8px 0}section{border-radius:21px;padding:16px;margin:12px 0;background:#1b232d;border:1px solid #2a3542}h1,h2{letter-spacing:-.7px;margin:5px 0;line-height:1.15}h1{font-size:clamp(25px,7vw,34px)}h2{font-size:20px}button,input,a{border:0;border-radius:12px;min-height:46px;color:inherit;background:#303e4d;font:600 16px system-ui;cursor:pointer;padding:9px;text-align:center;touch-action:manipulation}input{width:100%;min-width:0;background:#10171f;border:1px solid #425162;font-size:19px}input:focus{outline:2px solid var(--lime)}input:invalid{border-color:salmon}.active,.ok{background:var(--lime);color:#15210b}nav{bottom:0;position:fixed;left:50%;transform:translateX(-50%);width:min(620px,100%);background:#10151bf5;padding:12px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #354050}nav button{flex:1;font-size:14px;padding:8px 3px}.hero{background:linear-gradient(115deg,#27393c,#1b282e);border-color:#415353}.bar{height:6px;background:#42505b;border-radius:9px;margin:10px 0;overflow:hidden}.bar i{display:block;background:var(--lime);height:100%}.set{display:grid;grid-template-columns:26px 1fr 1fr 48px;align-items:center;text-align:center;gap:8px;margin:7px 0}.set button{font-size:20px}label,summary{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px}input[type=checkbox]{width:21px;accent-color:var(--lime)}.month{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.month button{padding:1px;background:#151d26;border-radius:9px}.month .slot{background:#374a60}.month .logged{color:#15210b;background:var(--lime)}.month .sel{outline:2px solid #f3bc61}.full{width:100%;margin:5px 0}.muted{color:var(--dim);font-size:13px}#status{font-size:12px;letter-spacing:0;font-weight:500;max-width:65%;text-align:right}summary:before{content:'＋'}details[open] summary:before{content:'−'}button:disabled{opacity:.5}#date{margin:20px 0 6px}b{font-size:18px}#warn{color:#ffc580}a{display:block;text-decoration:none}
 </style>
-<header><svg width="40" height="32" viewBox="0 0 40 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M2 16h36M7 9v14M13 5v22M27 5v22M33 9v14"/></svg> IRON / LOG</header>
-<section><small>ЛИЧНЫЙ ЖУРНАЛ</small><h1>Тренировки и прогресс</h1><p>Выбери Google-аккаунт владельца журнала. Если в браузере несколько аккаунтов, открой эту страницу в приватной вкладке и войди только в нужный аккаунт.</p><a id="login" href="https://accounts.google.com/AccountChooser?continue=https%3A%2F%2Fscript.google.com%2Fmacros%2Fs%2FAKfycbyB_usf_42CkvPLG2PCh0E_teM1Fem6CEt3usBpen5_933oaLyfwfLWvYeYwDNgppJKMw%2Fexec">Войти через Google →</a><p style="font-size:13px;margin:16px 0 0">Подходы сохраняются в закрытой Google Таблице. Дождись отметки «Google · сохранено».</p></section>
-<div id="old" hidden><b>Есть записи на устройстве</b><p>Скачай копию до входа. Затем в облачном журнале выбери «Контроль» → «Перенести прежние записи» и укажи скачанный файл.</p><button id="backup">Скачать копию JSON</button></div>
-<details><summary>Как открыть таблицу?</summary><p>В журнале нажми «Контроль» → «Открыть Google Таблицы». Вводить подходы нужно в самом журнале.</p></details>
-<details><summary>Если Google не открывает журнал</summary><p>Открой сайт в Chrome или Safari. Если подключено несколько аккаунтов, открой приватную вкладку и войди только в аккаунт владельца.</p><a href="https://script.google.com/macros/s/AKfycbyB_usf_42CkvPLG2PCh0E_teM1Fem6CEt3usBpen5_933oaLyfwfLWvYeYwDNgppJKMw/exec">Открыть напрямую</a></details>
-<details><summary>Без входа · только на телефоне</summary><p>Автосохранение в Google отключено. Для переноса вернись сюда в том же браузере и скачай копию.</p><a href="./local.html">Открыть локальный журнал</a></details>
-<script>
-try{let raw=localStorage.ironDays;if(raw&&Object.keys(JSON.parse(raw)).length){document.querySelector('#old').hidden=false;document.querySelector('#backup').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.download='IronLog.json';a.click()}}}catch{}
+<header><span><em>▮❙</em> IRON / LOG</span><span id="status"></span></header><div id="warn"></div><script async src="https://accounts.google.com/gsi/client"></script>
+<style>[hidden]{display:none!important}#url{width:100%;font-size:16px;text-align:left}#signin{font-size:17px}#gate h1{font-size:33px}#gate p{line-height:1.55}#warn{overflow-wrap:anywhere}</style>
+<div id="gate"><section class="hero"><small>ЛИЧНЫЙ ЖУРНАЛ</small><h1>Тренировки и прогресс</h1><p>Выбери аккаунт владельца Iron Log. После входа здесь откроется твой план.</p>
+<div id="setup" hidden><p>Первый вход на устройстве. Открой персональную ссылку из чата или вставь ссылку на свою таблицу Iron Log.</p><input id="url" type="url" placeholder="https://docs.google.com/…"><button class="full" id="pair">Подключить таблицу</button></div></section></div>
+<button class="active full" id="signin" hidden>Войти через Google</button>
+<main><p>Во время тренировки дождись отметки «Google · сохранено» перед выходом.</p><a href="./local.html">Локальный журнал без синхронизации →</a><p class="muted">Старые записи можно скачать в локальном журнале через «Контроль» и перенести после входа.</p></main><nav hidden></nav>
+<script type="module">
+const first='2026-12-22',ex=[
+['Присед',15,5,2.5,165,'Рама с упорами. Колени по носкам, стопы на полу.'],
+['Жим лёжа',10,5,2.5,110,'Страхующий, стопы на полу, пауза на груди.'],
+['Становая тяга',20,5,2.5,215,'Гриф вдоль ног, малые диски поставь на опоры.'],
+['Горизонтальный блок',5,10,2.5,0,'Тяни рукоять к животу без раскачки.'],
+['Планка',0,20,0,0,'Удерживай корпус прямо. Вводи секунды.'],
+['Жим с паузой',7.5,5,2.5,0,'Лёгкий гриф, пауза на груди 1–2 секунды.'],
+['Верхний блок',5,10,2.5,0,'Тяни к верхней части груди.'],
+['Выпады назад',0,8,0,0,'Без веса, поочерёдно. Запиши повторы на ногу.'],
+['Лёгкий присед',10,5,2.5,0,'Контролируй спуск. Оставь большой запас.'],
+['Жим гантелей',2,10,1,0,'Сидя со спинкой. Укажи вес одной гантели.'],
+['Сгибание ног',5,12,2.5,0,'В тренажёре, таз прижат.'],
+['Боковая планка',0,15,0,0,'На локте. Введи секунды на одну сторону.'],
+['Бицепс · сгибания',2,10,1,0,'Гантели, вес одной. Ладони вверх, локти у корпуса, без раскачки. 10 повторов каждой рукой.'],
+['Бицепс · молотки',2,10,1,0,'Вес одной гантели. Ладони друг к другу, плечи неподвижны. Опускай медленно.']]
+const groups=[[0,1,3,12,4],[2,5,6,13,7],[8,9,10,11]],titles=['Присед и жим','Тяга и спина','Лёгкий день']
+function iso(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function plus(d,n){let t=new Date(d+'T12:00');t.setDate(t.getDate()+n);return iso(t)}
+function schedule(d){let n=(Date.parse(d)-Date.parse(first))/86400000,w=Math.floor(n/7)+1;return {w,g:n<0?-1:[0,3,w>=3?5:-1].indexOf(n%7),easy:w%4===0}}
+const num=v=>typeof v==='number'&&Number.isFinite(v)
+function build(data,end){
+let base=ex.map(e=>e[1]),win=base.map(()=>false),best=base.map(()=>0),history=[],count=0
+for(let d=first;d<=end;d=plus(d,1)){
+ let {g,w,easy}=schedule(d),day=data[d]||{};g=day.group??g;if(g<0)continue
+ let items=groups[g].map(id=>{
+ let [name,start,reps,step,goal,hint]=ex[id],n=(id<2&&w>2?3:2)-(easy?1:0),kg=easy&&step?Math.max(step,Math.floor(base[id]*.9/step)*step):base[id]
+ let sets=Array.from({length:n},(_,i)=>day[id]?.[i]||{}),valid=s=>num(s.r)&&(!step||num(s.k)&&s.k>0),done=sets.filter(valid).length
+ for(let s of sets)if(valid(s)&&s.r>0)best[id]=Math.max(best[id],s.k||0)
+ let action=done?'В процессе':'По плану'
+ if(done===n){
+ count+=n;action='Готово'
+ if(step){
+ let low=Math.min(...sets.map(s=>s.k)),same=sets.every(s=>s.k===low),miss=sets.reduce((a,s)=>a+Math.max(0,reps-s.r),0),hard=day['h'+id]
+ if(easy){if(miss>=2)base[id]=Math.max(step,base[id]-step);win[id]=false;action='Разгрузка'}
+ else if(miss>=2){base[id]=Math.max(Math.min(low,step),low-step);win[id]=false;action='Снизить'}
+ else {let good=!miss&&!hard&&same,up=good&&win[id]&&low===base[id];base[id]=low+(up?step:0);win[id]=good&&!up;action=up?'Прибавка':good?'Успех 1 из 2':'Повторить'}
+ }
+ }
+ return {id,name,n,kg,reps,sets,done,action,next:base[id],goal,hint,step,best:best[id]}
+ })
+ history.push({d,w,g,easy,items})
+}
+return {history,base,best,count}
+}
+
+
+const $=q=>document.querySelector(q),today=()=>iso(new Date()),fmt=d=>new Date(d+'T12:00').toLocaleDateString('ru',{day:'numeric',month:'long',weekday:'short'}),bar=(a,b)=>'<div class="bar"><i style="width:'+Math.min(100,a/b*100)+'%"></i></div>'
+let data={},date=today(),tab=0,month=date.slice(0,7)+'-01',timer,ver=0,busy=false,pending=new Set()
+const stat=t=>$('#status').textContent=t
+let book=location.hash.slice(1)||localStorage.ironBook||'',token='',ready=false,known={},meta,client
+const link=()=> 'https://docs.google.com/spreadsheets/d/'+book+'/edit'
+const msg=t=>$('#warn').textContent=t
+async function api(path,body){
+ const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+book+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(22000)})
+ if(!r.ok)throw Error(String(r.status))
+ return r.json()
+}
+async function read(){
+ const result=await api('/values/'+encodeURIComponent('Контроль!I2:I'))
+ const out={}
+ for(const [json] of result.values||[])if(json){
+ const {date:d,day:x}=JSON.parse(json)
+ if(!/^20\d\d-\d\d-\d\d$/.test(d)||![0,1,2].includes(x.group)||!num(x.ts))throw Error('format')
+ for(let i of groups[x.group])if(x[i]&&(!Array.isArray(x[i])||x[i].some(s=>s&&[s.k,s.r].some(v=>v!=null&&!num(v)))))throw Error('format')
+ out[d]=x
+ }
+ return out
+}
+function requestsFor(data,today){
+ const dates=Object.keys(data).sort(),requests=[]
+ let a=build(data,today),rows=[['Дата','День','Движение','Подход','План кг','Цель','Факт кг','Факт','Решение','База кг','Ориентир','Ед.']]
+ for(let t of build(data,plus(dates.concat(today).sort().pop(),28)).history.sort((a,b)=>(a.d>today)-(b.d>today)||(a.d>today?a.d.localeCompare(b.d):b.d.localeCompare(a.d))))for(let x of t.items)x.sets.forEach((s,i)=>rows.push([t.d,'АБС'[t.g],x.name,i+1,x.kg||'',x.reps,s.k??'',s.r??'',x.action,x.next||'',x.goal||'',[4,11].includes(x.id)?'сек':'повт']))
+
+ const stats=[['Движение','Ориентир','Лучший, кг','Осталось','База, кг','Прогресс'],...ex.slice(0,3).map(([name,,,,goal],i)=>[name,goal,a.best[i],Math.max(0,goal-a.best[i]),a.base[i],a.best[i]/goal]),['Цель I разряда',490,'','','',''],['Дней с подходами',a.history.filter(t=>t.items.some(x=>x.done)).length,'','','',''],['Обновлено',today,'','','','']]
+
+ function put(title,r,c,grid){
+ const sheet=meta.sheets.find(s=>s.properties.title===title).properties
+ if(sheet.gridProperties.rowCount<grid.length+r)requests.push({appendDimension:{sheetId:sheet.sheetId,dimension:'ROWS',length:grid.length+r-sheet.gridProperties.rowCount}})
+ requests.push({updateCells:{start:{sheetId:sheet.sheetId,rowIndex:r,columnIndex:c},fields:'userEnteredValue',rows:grid.map(row=>({values:row.map(v=>v===''?{}:{userEnteredValue:typeof v==='number'?{numberValue:v}:{stringValue:v}})}))}})
+ }
+ put('Журнал',0,0,rows)
+ put('Контроль',0,0,stats)
+ if(dates.length)put('Контроль',1,7,dates.map(date=>[date,JSON.stringify({date,day:data[date]})]))
+ return requests
+}
+function fail(err){
+ let code=err.message
+ if(['401','403','404'].includes(code)){
+ token='';$('#signin').hidden=false
+ msg('Нет доступа. Войди снова через аккаунт владельца. '+code)
+ }else if(code==='conflict'||code==='format'){
+ msg('Данные изменились. Скачай копию в «Контроль» и обнови страницу.')
+ }else{
+ msg('Нет подтверждения записи. Не закрывай страницу. '+code)
+ if(ready)setTimeout(send,10000)
+ }
+ stat('Не сохранено')
+}
+async function connect(res){
+ if(!res.access_token)return msg('Вход отменён. Нажми «Войти через Google» и разреши доступ к таблицам.')
+ token=res.access_token
+ try{
+ meta=await api('?fields=sheets(properties(sheetId,title,gridProperties(rowCount)))')
+ if(!ready){
+ known=await read();data=structuredClone(known);ready=true
+ localStorage.ironBook=book
+ $('#gate').hidden=true;$('nav').hidden=false;render()
+ }
+ $('#signin').hidden=true;msg('');stat('Google · подключено');send()
+ }catch(err){fail(err)}
+}
+function login(){
+ if(!window.google?.accounts?.oauth2)return msg('Вход Google не загрузился. Открой сайт в Chrome или Safari и обнови страницу.')
+ client=google.accounts.oauth2.initTokenClient({client_id:'3486374069-nq64p7d0h2hgbqvld5jnurq9r166vjh5.apps.googleusercontent.com',scope:'https://www.googleapis.com/auth/spreadsheets',callback:connect,error_callback:()=>msg('Разреши всплывающее окно Google и повтори вход.')})
+ msg('');client.requestAccessToken({prompt:'select_account'})
+}
+function save(){
+ pending.add(date);stat('Сохраняю…');clearTimeout(timer);timer=setTimeout(send,500)
+}
+async function send(){
+ if(!token||!ready||busy||!pending.size)return
+ busy=true;stat('Сохраняю…')
+ let list=[...pending];pending.clear()
+ const snapshot=structuredClone(data)
+ let ok=false
+ try{
+ const remote=await read()
+ for(const d of list){
+ if(remote[d]&&remote[d].ts!==known[d]?.ts&&remote[d].ts!==snapshot[d].ts)throw Error('conflict')
+ remote[d]=snapshot[d]
+ }
+ await api(':batchUpdate',{requests:requestsFor(remote,today())})
+ known=remote
+ const check=await read()
+ for(const d of list)if(JSON.stringify(check[d])!==JSON.stringify(snapshot[d]))throw Error('conflict')
+ for(const d in check)if(!pending.has(d))data[d]=structuredClone(check[d])
+ known=check;ok=true;msg('');stat(pending.size?'Сохраняю…':'Google · сохранено')
+ }catch(err){list.forEach(d=>pending.add(d));fail(err)}
+ finally{busy=false;if(ok&&pending.size)send()}
+}
+async function bind(id){
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id))),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase()
+ if(hash!=='C79665C2AE1B3B13E5031C6DB2C2E1C79DCF281F523974B0173C5014B22EE874'){
+ $('#setup').hidden=false;$('#signin').hidden=true;return
+ }
+ book=id;$('#setup').hidden=true;$('#signin').hidden=false;msg('')
+}
+$('#signin').onclick=login
+$('#pair').onclick=()=>bind($('#url').value.trim().match(/\/d\/([\w-]+)/)?.[1]||'').then(()=>{if(!$('#setup').hidden)msg('Нужна ссылка на исходную таблицу Iron Log.')})
+bind(book)
+window.addEventListener('online',send)
+window.addEventListener('beforeunload',e=>{if(pending.size||busy){e.preventDefault();e.returnValue=''}})
+function pick(d){date=d;month=d.slice(0,7)+'-01';tab=0;render();scrollTo(0,0)}
+function current(){return build(data,date).history.at(-1)}
+function progress(t){let n=t.items.reduce((s,x)=>s+x.n,0),a=t.items.reduce((s,x)=>s+x.done,0);return '<div class="row"><small>Подходы</small><strong>'+a+' / '+n+'</strong></div>'+bar(a,n)}
+function advice(x){return x.done===x.n?x.action+(x.step?' · базовый вес далее '+x.next+' кг':''):'Заполни вес и повторы или нажми ✓ для плана'}
+function workout(){
+ let t=current(),day=data[date]||{},head='<div id="date" class="row"><button id="prev" aria-label="Назад">←</button><button id="now">'+(date===today()?'Сегодня · ':'')+fmt(date)+'</button><button id="next" aria-label="Вперёд">→</button></div>'
+ if(!t||t.d!==date)return head+'<section><h1>Восстановление</h1><p>День без обязательной нагрузки.</p>'+(date>=first?titles.map((v,i)=>'<button class="full" data-add="'+i+'">Добавить · '+v+'</button>').join(''):'Старт 22 декабря 2026')+'</section>'
+ return head+'<section class="hero"><small>НЕДЕЛЯ '+t.w+'　/　'+'АБС'[t.g]+(t.g===2?' • по желанию':'')+(t.easy?' • разгрузка':'')+'</small><h1>'+titles[t.g]+'</h1><p>'+t.items.length+' упр. · разминка 5–8 мин</p><div id="progress">'+progress(t)+'</div><small>Пробные веса с грифом. Оставляй 2–3 повтора в запасе. При боли остановись.</small></section>'+t.items.map(x=>{
+ let {id,name,n,kg,reps,sets,goal,step}=x
+ return '<section><div class="row"><h2>'+name+'</h2><strong>'+n+' × '+reps+(step?' · '+kg+' кг':id===7?' / ногу':' с')+'</strong></div>'+
+ (goal?'<small id="best'+id+'">Лучший вес '+x.best+' / ориентир '+goal+' кг</small>':'')+
+ '<details><summary>Техника · отдых '+(id<3?'2–4':'1–2')+' мин</summary><p>'+x.hint+'</p></details><div class="set muted"><span>№</span><span>'+(step?'Вес, кг':'Свой вес')+'</span><span>'+(id===4||id===11?'Секунды':'Повторы')+'</span><span>План</span></div>'+
+ sets.map((s,i)=>'<div class="set"><span>'+(i+1)+'</span>'+['k','r'].map(f=>'<input type="number" aria-label="'+name+' '+(i+1)+(f==='k'?' вес':' повторения')+'" min="'+(f==='k'?0.1:0)+'" max="999" step="'+(f==='k'?'0.01':'1')+'" inputmode="'+(f==='k'?'decimal':'numeric')+'" data-set="'+id+','+i+','+f+'" placeholder="'+(f==='k'?kg||'—':reps)+'" value="'+(s[f]??'')+'" '+(!step&&f==='k'?'disabled':'')+'>').join('')+'<button aria-label="По плану" data-fill="'+id+','+i+'" class="'+(num(s.r)&&(!step||s.k>0)?'ok':'')+'">✓</button></div>').join('')+
+ (step?'<label><input type="checkbox" data-hard="'+id+'" '+(day['h'+id]?'checked':'')+'> Тяжело • не повышать</label>':'')+'<small id="tip'+id+'">'+advice(x)+'</small></section>'
+ }).join('')+'<button class="full active" id="forward">Следующее занятие →</button>'
+}
+function calendar(){
+ let t=new Date(month+'T12:00'),d=month,s='<section><div class="row"><button id="back">←</button><h2>'+t.toLocaleDateString('ru',{month:'long',year:'numeric'})+'</h2><button id="ahead">→</button></div><p>Синий — план · зелёный — есть записи</p><div class="month">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>'<small>'+x+'</small>').join('')+'<i></i>'.repeat((t.getDay()+6)%7)
+ while(d.slice(0,7)===month.slice(0,7)){let g=data[d]?.group??schedule(d).g;s+='<button data-day="'+d+'" class="'+(data[d]?'logged':g>=0?'slot':'')+(d===date?' sel':'')+'">'+Number(d.slice(-2))+'<br>'+('АБС'[g]||'')+'</button>';d=plus(d,1)}
+ return s+'</div><p>А · присед и жим<br>Б · тяга и спина<br>С · лёгкая тренировка по желанию</p><button class="full" id="now">Сегодня</button></section><h2>История</h2>'+Object.keys(data).sort().reverse().map(d=>'<button class="full" data-day="'+d+'">'+fmt(d)+' · '+titles[data[d].group??schedule(d).g]+'</button>').join('')
+}
+function control(){
+ let a=build(data,today())
+ return '<section class="hero"><small>КЛАССИКА　/　ДО 93 КГ</small><h1>Цель · 490 кг</h1><p>I разряд по сумме трёх движений на одном старте. Распределение по упражнениям примерное.</p></section>'+ex.slice(0,3).map(([name,,,,goal],i)=>'<section><div class="row"><h2>'+name+'</h2><strong>'+a.best[i]+' / '+goal+' кг</strong></div>'+bar(a.best[i],goal)+'<p>До ориентира '+Math.max(0,goal-a.best[i])+' кг · база '+a.base[i]+' кг</p></section>').join('')+
+ '<section><h2>Как меняется план</h2><p>Здесь показан наибольший поднятый вес с повтором. Два полных занятия на одинаковом весе дают один шаг вверх. При разных весах берём наименьший. Недобор двух повторов снижает вес на шаг. Каждая четвёртая неделя легче.</p><p>Нулём отметь несделанные повторы. Пустое занятие пропускается.</p></section><section><h2>Облачный журнал</h2><p>Вход выполнен · Google<br>Вес и повторы сохраняются автоматически. Дождись отметки «Google · сохранено» перед выходом.</p><a target="_blank" href="'+link()+'">Открыть Google Таблицы</a><button class="full" id="backup">Скачать копию JSON</button><details><summary>Перенести прежние записи</summary><p>Выбери JSON из прежней версии. Уже заполненные даты останутся без изменений.</p><input type="file" id="import" accept=".json"></details><details><summary>Адреса приложения и таблицы</summary><div style="font:19px/1.6 Consolas,monospace;overflow-wrap:anywhere">'+location.origin+location.pathname+'#'+book+'<br><br>'+link()+'</div></details></section>'
+}
+document.onchange=async e=>{
+ if(e.target.id!=='import'||!e.target.files.length)return
+ try{
+ let old=JSON.parse(await e.target.files[0].text()),added=0
+ for(let [d,x] of Object.entries(old)){
+ if(!/^20\d\d-\d\d-\d\d$/.test(d)||data[d]||![0,1,2].includes(x.group))continue
+ let day={group:x.group,ts:Date.now()}
+ for(let i of groups[x.group]){
+ if(Array.isArray(x[i]))day[i]=x[i].slice(0,3).map(s=>({k:num(s?.k)?s.k:null,r:num(s?.r)?s.r:null}))
+ day['h'+i]=!!x['h'+i]
+ }
+ data[d]=day;pending.add(d);added++
+ }
+ $('#warn').textContent='Добавлено дней: '+added;stat(added?'Сохраняю…':'Нет новых дат');send();render()
+ }catch{$('#warn').textContent='Не удалось прочитать файл'}
+}
+function render(){
+ $('nav').innerHTML=['Журнал','Календарь','Контроль'].map((v,i)=>'<button data-tab="'+i+'" class="'+(i===tab?'active':'')+'">'+v+'</button>').join('')
+ $('main').innerHTML=[workout,calendar,control][tab]()
+}
+function touch(){return data[date]??={group:schedule(date).g}}
+function update(id){
+ touch().ts=Date.now();save();let t=current(),x=t.items.find(z=>z.id===id)
+ $('#progress').innerHTML=progress(t);$('#tip'+id).textContent=advice(x)
+ if(x.goal)$('#best'+id).textContent='Лучший вес '+x.best+' / ориентир '+x.goal+' кг'
+ x.sets.forEach((s,i)=>$('[data-fill="'+id+','+i+'"]').classList.toggle('ok',num(s.r)&&(!x.step||s.k>0)))
+}
+document.oninput=e=>{
+ let a=e.target,{hard,set}=a.dataset
+ if(hard!=null){touch()['h'+hard]=a.checked;update(+hard)}
+ if(set){let [id,i,f]=set.split(','),s=(touch()[id]??=[])[i]??={}
+ s[f]=a.validity.valid&&a.value!==''?+a.value:null;update(+id)}
+}
+document.onclick=e=>{
+ let b=e.target.closest('button');if(!b)return
+ let {tab:t,day,add,fill}=b.dataset
+ if(t!=null){tab=+t;render();scrollTo(0,0);return}
+ if(day)return pick(day)
+ if(add!=null){data[date]={group:+add,ts:Date.now()};save();return render()}
+ if(fill){let [id,i]=fill.split(','),x=current().items.find(z=>z.id===+id),s=(touch()[id]??=[])[i]??={}
+ for(let f of ['k','r']){let el=$('[data-set="'+fill+','+f+'"]');if(!el.disabled&&el.value===''&&el.validity.valid){s[f]=f==='k'?x.kg:x.reps;el.value=s[f]}}
+ update(+id);return}
+ switch(b.id){
+ case 'now':return pick(today())
+ case 'prev':return pick(plus(date,-1))
+ case 'next':return pick(plus(date,1))
+ case 'forward':{let d=plus(date,1);while(schedule(d).g<0&&!data[d])d=plus(d,1);return pick(d)}
+ case 'back':month=plus(month,-1).slice(0,7)+'-01';return render()
+ case 'ahead':month=plus(month,32).slice(0,7)+'-01';return render()
+ 
+ case 'backup':{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='iron-'+today()+'.json';a.click();break}
+ }
+}
 </script></html>

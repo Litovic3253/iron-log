@@ -43,6 +43,7 @@ dialog{background:#1b232d;color:inherit;width:min(94vw,460px);border:1px solid #
 #restBar strong{font-size:23px;display:block;line-height:1.15}#restBar small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#restBar div{min-width:0;flex:1}
 body:has(#restBar:not([hidden])){padding-bottom:210px}html{scroll-padding-bottom:155px}
 .card>.edit{display:block}.card>small{display:block;margin-bottom:8px}.restLine{margin:10px 0}.restPick{width:88px;margin:0;padding:7px;min-height:44px}.restLine button{flex:1;font-size:15px}.planLine{display:block;margin-top:12px;color:#c0f767}.per{display:grid;grid-template-columns:26px 1fr 1fr;align-items:center;gap:6px}
+#allStats .pager button{text-align:center} .exerciseCharts .lift{margin:14px 0}.exerciseCharts .reading{font-size:14px}.exerciseCharts .row{flex-wrap:wrap}.exerciseCharts .reading small{display:inline}.exerciseCharts .reading button{min-height:40px}
 #allStats details{border-top:1px solid #394958;overflow-wrap:anywhere}#allStats summary{padding:10px 0;color:white}#allStats summary div{flex:1;min-width:0}#allStats summary small{display:block;margin-top:4px}#allStats button{font-size:14px;text-align:left}#allStats button small{display:block;margin-top:5px}#planner button{overflow-wrap:anywhere}#planner input{max-width:100%}
 </style>
 <aside id="restBar" class="row" hidden><div><small id="restName"></small><strong id="remaining" role="timer"></strong></div><button id="pauseRest">Пауза</button><button id="moreRest">+30 с</button><button id="stopRest" aria-label="Закрыть таймер">×</button></aside>
@@ -436,7 +437,63 @@ function restLine(id){
  const def=durations.get(id)??(id<3?180:90)
  return '<div class="row restLine"><button data-rest="'+id+'">▶ Отдых</button><select aria-label="Время отдыха" class="restPick" id="duration'+id+'">'+[30,45,60,90,120,150,180,210,240,300].map(s=>'<option value="'+s+'" '+(s===def?'selected':'')+'>'+clockText(s)+'</option>').join('')+'</select></div>'
 }
+function weekChart(series,weeks,selected,color,name,unit,local){
+ const vals=weeks.map(w=>series[w]?.k).filter(num)
+ const low=vals.length?Math.min(...vals):0,high=vals.length?Math.max(...vals):0
+ const tick=Math.max(unit==='кг'?0.5:1,Math.ceil((high-low)/2))
+ const bottom=Math.max(0,Math.min(low,Math.floor((low+high)/2-tick)))
+ const top=Math.max(bottom+2*tick,high),mid=(top+bottom)/2
+ const xp=j=>50+(j+.5)*264/weeks.length,yp=n=>103-(n-bottom)*85/(top-bottom)
+ const point=series[selected],before=series[selected-1],change=point&&before?point.k-before.k:null
+ const delta=change==null?'':(change>0?'+':'')+kgText(change)+' '+unit+' за неделю'
+ const grid=[top,mid,bottom].map(n=>`<text x="44" y="${yp(n)+4}" text-anchor="end">${kgText(n)}</text><path d="M50 ${yp(n)}H314" stroke="#394857" stroke-dasharray="3 4"/>`).join('')
+ const line=weeks.map((w,j)=>series[w]?(j&&series[w-1]?'L':'M')+xp(j)+' '+yp(series[w].k):'').join(' ')
+ const marks=weeks.map((w,j)=>{
+ const s=series[w],x=xp(j)
+ return `<text x="${x}" y="128" text-anchor="middle" fill="${w===selected?color:'#b7c5d2'}">${shortDay(weekStart(w))}</text>`+
+ (s?`<circle cx="${x}" cy="${yp(s.k)}" r="${w===selected?5.5:4}" fill="${color}" stroke="#16202a" stroke-width="2"/>`:'')
+ }).join('')
+ const chart=`<div class="plot">
+ <svg viewBox="0 0 316 138" aria-hidden="true">
+ <rect x="${xp(weeks.indexOf(selected))-132/weeks.length}" y="6" width="${264/weeks.length}" height="130" rx="8" fill="${color}" opacity=".085"/>
+ ${grid}<path d="${line}" stroke="${color}" stroke-width="2.7" fill="none" stroke-linejoin="round"/>${marks}</svg>
+ <div class="targets">${weeks.map(w=>`<button data-${local?"metric":"week"}="${w}" aria-pressed="${w===selected}" aria-label="${esc(name)}, неделя ${w}, ${series[w]?kgText(series[w].k)+ ' '+unit+(local?'':' × '+series[w].r):'нет записи'}"></button>`).join('')}</div></div>`
+ return {vals,chart,point,delta}
+}
+let exerciseSeries=[]
+function exerciseGraphs(index,end,selected){
+ const {weight,reps,sec,name,last}=exerciseSeries[index]
+ const now=Math.max(1,schedule(today()).w)
+ end=end||Math.min(now,Math.max(6,last))
+ const start=Math.max(1,end-5),weeks=Array.from({length:end-start+1},(_,i)=>start+i)
+ if(!weeks.includes(selected))selected=weeks.includes(last)?last:end
+ function panel(series,title,unit,color){
+ const {point,chart,delta}=weekChart(series,weeks,selected,color,name+' · '+title,unit,true)
+ return `<div class="lift" style="--lift:${color}"><div class="row"><b>${title}</b><small>${unit}</small></div>${chart}
+ <div class="reading">${point?`<div class="row"><b>${point.label}</b><small>${delta}</small></div><button data-day="${point.d}">В журнал · ${shortDay(point.d)} →</button>`:'Нет подходов за неделю'}</div></div>`
+ }
+ return `<div class="exerciseCharts" data-series="${index}" data-until="${end}">
+ <div class="row pager"><button data-period="${start-1}" aria-label="Раньше" ${start===1?'disabled':''}>←</button><button data-period="${now}" aria-label="К текущей неделе">Недели ${start}–${end}</button><button data-period="${Math.min(now,end+6)}" aria-label="Позже" ${end===now?'disabled':''}>→</button></div>
+ <p>Неделя ${selected} · ${shortDay(weekStart(selected))} – ${shortDay(plus(weekStart(selected),6))} · ${weekStart(selected).slice(0,4)}</p>
+ ${weight.length?panel(weight,'Максимальный вес','кг','#c0f767'):''}
+ ${panel(reps,sec?'Самое долгое удержание':'Максимум повторений',sec?'с':'повт.','#79d9ff')}
+ </div>`
+}
+function addSeries(days,name,sec,show){
+ const weight=[],reps=[]
+ let last
+ for(const [d,sets] of days){
+ const w=last=schedule(d).w
+ for(const s of sets){
+ const k=s.k||0,r=s.r,label=show(s)
+ if(k&&(!weight[w]||k>weight[w].k||k===weight[w].k&&r>=weight[w].tie))weight[w]={k,tie:r,d,label}
+ if(!reps[w]||r>reps[w].k||r===reps[w].k&&k>=reps[w].tie)reps[w]={k:r,tie:k,d,label}
+ }
+ }
+ return exerciseGraphs(exerciseSeries.push({weight,reps,sec,name,last})-1)
+}
 function allStats(a){
+ exerciseSeries=[]
  const list=new Map()
  for(const t of a.history)for(const x of t.items){
  const sets=x.sets.filter(s=>s.r>0&&(!x.step||s.k>0))
@@ -446,11 +503,11 @@ function allStats(a){
  const days=list.get(key).days
  days.set(t.d,[...(days.get(t.d)||[]),...sets])
  }
- return '<section id="allStats"><h2>Все упражнения · '+list.size+'</h2><p>Открой упражнение, чтобы увидеть рабочие подходы по датам. Учитываются выполненные повторы и секунды до сегодняшнего дня.</p>'+
+ return '<section id="allStats"><h2>Все упражнения · '+list.size+'</h2><p>Нажми на упражнение, затем на неделю. Графики показывают лучший вес и максимум повторов или секунд в одном подходе. Это могут быть разные подходы. Пропуски оставлены пустыми.</p>'+
  ([...list.values()].sort((a,b)=>a.name.localeCompare(b.name,'ru')).map(({name,sec,days})=>{
  let sets=[...days.values()].flat(),unit=sec?' с':' повт.',show=s=>(s.k?s.k+' кг × ':'')+s.r+unit
  const best=sets.reduce((a,b)=>(b.k||0)>(a.k||0)||((b.k||0)===(a.k||0)&&b.r>a.r)?b:a)
- return '<details><summary><div>'+esc(name)+'<small>Тренировок '+days.size+' · подходов '+sets.length+'</small><strong>Лучший · '+show(best)+'</strong></div></summary><p>Всего '+sets.reduce((n,s)=>n+s.r,0)+unit+'</p>'+[...days].reverse().map(([d,ss])=>'<button class="full" data-day="'+d+'">'+fmt(d)+' · '+d.slice(0,4)+' ↗<small>'+ss.map(show).join(' / ')+'</small></button>').join('')+'</details>'
+ return '<details><summary><div>'+esc(name)+'<small>Тренировок '+days.size+' · подходов '+sets.length+'</small><strong>Лучший · '+show(best)+'</strong></div></summary>'+addSeries(days,name,sec,show)+'<p>Всего '+sets.reduce((n,s)=>n+s.r,0)+unit+'</p>'+[...days].reverse().map(([d,ss])=>'<button class="full" data-day="'+d+'">'+fmt(d)+' · '+d.slice(0,4)+' ↗<small>'+ss.map(show).join(' / ')+'</small></button>').join('')+'</details>'
  }).join('')||'<p>Здесь появятся и свои упражнения после первого выполненного подхода.</p>')+'</section>'
 }
 function workout(){
@@ -524,26 +581,7 @@ function rankCard(a){
 }
 function liftPlot(series,i,weeks,selected,a){
  const [name,,,,goal]=ex[i],best=a.best[i],color=['#c0f767','#79d9ff','#ffbf7e'][i]
- const vals=weeks.map(w=>series[w]?.k).filter(num)
- const low=vals.length?Math.min(...vals):0,high=vals.length?Math.max(...vals):0
- const tick=Math.max(2.5,Math.ceil((high-low)/5)*2.5)
- const bottom=Math.max(0,Math.floor(((low+high)/2-tick)*10)/10)
- const top=Math.max(bottom+2*tick,high),mid=(top+bottom)/2
- const xp=j=>50+(j+.5)*264/weeks.length,yp=n=>103-(n-bottom)*85/(top-bottom)
- const point=series[selected],before=series[selected-1],change=point&&before?point.k-before.k:null
- const delta=change==null?'':(change>0?'+':'')+kgText(change)+' кг за неделю'
- const grid=[top,mid,bottom].map(n=>`<text x="44" y="${yp(n)+4}" text-anchor="end">${kgText(n)}</text><path d="M50 ${yp(n)}H314" stroke="#394857" stroke-dasharray="3 4"/>`).join('')
- const line=weeks.map((w,j)=>series[w]?(j&&series[w-1]?'L':'M')+xp(j)+' '+yp(series[w].k):'').join(' ')
- const marks=weeks.map((w,j)=>{
- const s=series[w],x=xp(j)
- return `<text x="${x}" y="128" text-anchor="middle" fill="${w===selected?color:'#b7c5d2'}">${shortDay(weekStart(w))}</text>`+
- (s?`<circle cx="${x}" cy="${yp(s.k)}" r="${w===selected?5.5:4}" fill="${color}" stroke="#16202a" stroke-width="2"/>`:'')
- }).join('')
- const chart=`<div class="plot">
- <svg viewBox="0 0 316 138" aria-hidden="true">
- <rect x="${xp(weeks.indexOf(selected))-132/weeks.length}" y="6" width="${264/weeks.length}" height="130" rx="8" fill="${color}" opacity=".085"/>
- ${grid}<path d="${line}" stroke="${color}" stroke-width="2.7" fill="none" stroke-linejoin="round"/>${marks}</svg>
- <div class="targets">${weeks.map(w=>`<button data-week="${w}" aria-pressed="${w===selected}" aria-label="${name}, неделя ${w}, ${series[w]?kgText(series[w].k)+' кг × '+series[w].r:'нет записи'}"></button>`).join('')}</div></div>`
+ const {vals,chart,point,delta}=weekChart(series,weeks,selected,color,name,'кг',false)
  return `<section class="lift" style="--lift:${color}"><div class="row"><h2>${name}</h2><small>кг</small></div>
  <div class="row"><span>Лучший вес <strong>${best?kgText(best)+' кг':'—'}</strong></span><small>Цель ${goal} кг</small></div>
  ${vals.length?chart:'<p class="blank">'+(best?'В этом периоде нет подходов.':'График появится после первого подхода с весом и повторами.')+'</p>'}
@@ -618,6 +656,14 @@ document.onclick=e=>{
  if(b.dataset.rest!=null)return startRest(b.dataset.rest)
  let {tab:t,day,add,fill}=b.dataset
  if(b.id==='toHelp')return $('.resources').scrollIntoView({block:'start'})
+ if(b.dataset.metric!=null||b.dataset.period!=null){
+ const panel=b.closest('.exerciseCharts'),top=panel.getBoundingClientRect().top
+ const end=+(b.dataset.period??panel.dataset.until)
+ const index=+panel.dataset.series
+ panel.outerHTML=exerciseGraphs(index,end,+(b.dataset.metric??end))
+ window.scrollBy(0,$('[data-series="'+index+'"]').getBoundingClientRect().top-top)
+ return
+ }
  if(b.dataset.week!=null||b.dataset.end!=null){
  const panel=$('#trends'),top=panel.getBoundingClientRect().top
  if(b.dataset.week!=null)chosenWeek=+b.dataset.week

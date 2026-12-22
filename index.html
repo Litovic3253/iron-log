@@ -5,10 +5,22 @@
 <header><span><em>▮❙</em> IRON / LOG</span><span id="status"></span></header><div id="warn"></div><script async src="https://accounts.google.com/gsi/client"></script>
 <style>[hidden]{display:none!important}#url{width:100%;font-size:16px;text-align:left}#signin{font-size:17px}#gate h1{font-size:33px}#gate p{line-height:1.55}#warn{overflow-wrap:anywhere}</style>
 <div id="gate"><section class="hero"><small>ЛИЧНЫЙ ЖУРНАЛ</small><h1>Тренировки и прогресс</h1><p>Выбери аккаунт владельца Iron Log. После входа здесь откроется твой план.</p>
-<div id="setup" hidden><p>Первый вход на устройстве. Открой персональную ссылку из чата или вставь ссылку на свою таблицу Iron Log.</p><input id="url" type="url" placeholder="https://docs.google.com/…"><button class="full" id="pair">Подключить таблицу</button></div></section></div>
-<button class="active full" id="signin" hidden>Войти через Google</button>
+<label id="rememberBox"><input id="remember" type="checkbox">Запомнить на этом устройстве</label><small>План и записи будут доступны без входа всем, кто откроет этот браузер.</small><div id="setup" hidden><p>Первый вход на устройстве. Открой персональную ссылку из чата или вставь ссылку на свою таблицу Iron Log.</p><input id="url" type="url" placeholder="https://docs.google.com/…"><button class="full" id="pair">Подключить таблицу</button></div></section></div>
+<button id="resolve" hidden class="full">Обновить из облака</button><div id="syncBar"><button class="active full" id="signin" hidden>Войти через Google</button></div>
 <main><p>Во время тренировки дождись отметки «Google · сохранено» перед выходом.</p><a href="./local.html">Локальный журнал без синхронизации →</a><p class="muted">Старые записи можно скачать в локальном журнале через «Контроль» и перенести после входа.</p></main><nav hidden></nav>
-<script type="module">
+<style>
+dialog{background:#1b232d;color:inherit;width:min(94vw,460px);border:1px solid #465565;border-radius:22px;padding:18px;max-height:92dvh;overflow:auto}dialog::backdrop{background:#070b11ce}dialog label{display:block;color:#cad6e0;font-size:13px;margin:10px 0}dialog input,select{margin-top:5px;width:100%;text-align:left;background:#10171f;border:1px solid #425162;border-radius:12px;padding:10px;color:white;font:16px system-ui}dialog input[readonly]{color:#b0bec9}dialog .row>*{flex:1;min-width:0}#remove{color:#ffb8a7;background:transparent}.edit{background:transparent;color:var(--lime);font-size:14px;padding:4px 0}.card{scroll-margin:58px;overflow-wrap:anywhere}.card h2{flex:1;min-width:0}.card strong{max-width:48%}#warn:not(:empty){padding:8px 0}#rememberBox{font-size:15px}#status{text-align:right}#syncBar{position:sticky;top:0;z-index:2;background:#10151b}#syncBar button{font-size:14px}nav{z-index:3}
+</style>
+<dialog id="editor"><form id="editForm">
+<small id="when"></small><h2 id="editTitle"></h2>
+<label id="pick">Из списка или своё<select id="kind"></select></label>
+<label>Упражнение<input id="ename" required maxlength="64" placeholder="Например, подъёмы на носки"></label>
+<div class="row"><label>Подходы<input type="number" inputmode="numeric" id="sets" min="1" max="12" required></label><label>Цель<input type="number" inputmode="numeric" id="target" min="1" max="999" required></label><label>Вес, кг<input type="number" inputmode="decimal" id="weight" min="0" max="999" step=".01" required></label></div>
+<label>Единицы цели<select id="unit"><option value="r">Повторения</option><option value="s">Секунды</option></select></label>
+<label>Заметка<input id="note" maxlength="160" placeholder="Техника, тренажёр или отдых"></label>
+<p id="editInfo"></p>
+<div class="row"><button id="cancel" type="button">Отмена</button><button id="apply" class="active">Сохранить</button></div>
+<button id="remove" class="full" type="button">Убрать из тренировки</button></form></dialog><script type="module">
 const first='2026-12-22',ex=[
 ['Присед',15,5,2.5,165,'Рама с упорами. Колени по носкам, стопы на полу.'],
 ['Жим лёжа',10,5,2.5,110,'Страхующий, стопы на полу, пауза на груди.'],
@@ -33,21 +45,24 @@ function build(data,end){
 let base=ex.map(e=>e[1]),win=base.map(()=>false),best=base.map(()=>0),history=[],count=0
 for(let d=first;d<=end;d=plus(d,1)){
  let {g,w,easy}=schedule(d),day=data[d]||{};g=day.group??g;if(g<0)continue
- let items=groups[g].map(id=>{
- let [name,start,reps,step,goal,hint]=ex[id],n=(id<2&&w>2?3:2)-(easy?1:0),kg=easy&&step?Math.max(step,Math.floor(base[id]*.9/step)*step):base[id]
+ let items=(day.order??groups[g]).map(id=>{
+ const o=day.plan?.[id],custom=id>=ex.length
+ let [name,start,reps,step,goal,hint]=ex[id]??[o.name,0,o.reps,o.kg?1:0,0,''],n=(id<2&&w>2?3:2)-(easy?1:0),kg=easy&&step?Math.max(step,Math.floor(base[id]*.9/step)*step):base[id]
+ if(o){n=o.n;kg=o.kg;reps=o.reps}
+ const sec=custom?o.sec:[4,11].includes(id),note=o?.note
  let sets=Array.from({length:n},(_,i)=>day[id]?.[i]||{}),valid=s=>num(s.r)&&(!step||num(s.k)&&s.k>0),done=sets.filter(valid).length
  for(let s of sets)if(valid(s)&&s.r>0)best[id]=Math.max(best[id],s.k||0)
  let action=done?'В процессе':'По плану'
  if(done===n){
  count+=n;action='Готово'
- if(step){
+ if(step&&!custom){
  let low=Math.min(...sets.map(s=>s.k)),same=sets.every(s=>s.k===low),miss=sets.reduce((a,s)=>a+Math.max(0,reps-s.r),0),hard=day['h'+id]
  if(easy){if(miss>=2)base[id]=Math.max(step,base[id]-step);win[id]=false;action='Разгрузка'}
  else if(miss>=2){base[id]=Math.max(Math.min(low,step),low-step);win[id]=false;action='Снизить'}
  else {let good=!miss&&!hard&&same,up=good&&win[id]&&low===base[id];base[id]=low+(up?step:0);win[id]=good&&!up;action=up?'Прибавка':good?'Успех 1 из 2':'Повторить'}
  }
  }
- return {id,name,n,kg,reps,sets,done,action,next:base[id],goal,hint,step,best:best[id]}
+ return {id,sec,note,custom,name,n,kg,reps,sets,done,action,next:base[id],goal,hint,step,best:best[id]}
  })
  history.push({d,w,g,easy,items})
 }
@@ -55,32 +70,151 @@ return {history,base,best,count}
 }
 
 
-const $=q=>document.querySelector(q),today=()=>iso(new Date()),fmt=d=>new Date(d+'T12:00').toLocaleDateString('ru',{day:'numeric',month:'long',weekday:'short'}),bar=(a,b)=>'<div class="bar"><i style="width:'+Math.min(100,a/b*100)+'%"></i></div>'
+const $=q=>document.querySelector(q),today=()=>iso(new Date()),fmt=d=>new Date(d+'T12:00').toLocaleDateString('ru',{day:'numeric',month:'long',weekday:'short'}),bar=(a,b)=>'<div class="bar"><i style="width:'+(b?Math.min(100,a/b*100):0)+'%"></i></div>'
 let data={},date=today(),tab=0,month=date.slice(0,7)+'-01',timer,ver=0,busy=false,pending=new Set()
 const stat=t=>$('#status').textContent=t
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+function ids(day){return day.order??groups[day.group]}
+function validate(x){
+ if(![0,1,2].includes(x.group)||!num(x.ts))throw Error('format')
+ if(x.order!==undefined&&(!Array.isArray(x.order)||new Set(x.order).size!==x.order.length||x.order.length>32))throw Error('format')
+ for(const i of ids(x)){
+ if(!Number.isSafeInteger(i)||i<0||i>99999999)throw Error('format')
+ const o=x.plan?.[i]
+ if(i>=ex.length&&!o)throw Error('format')
+ if(o&&(!Number.isInteger(o.n)||o.n<1||o.n>12||!Number.isInteger(o.reps)||o.reps<1||o.reps>999||!num(o.kg)||o.kg<0||o.kg>999||typeof o.name!=='string'||o.name.length>64))throw Error('format')
+ if(x[i]&&(!Array.isArray(x[i])||x[i].some(s=>s&&[s.k,s.r].some(v=>v!=null&&!num(v)))))throw Error('format')
+ }
+}
+const dlg=$('#editor'),form=$('#editForm')
+let editing
+function editor(id){
+ const day=data[date]||{group:schedule(date).g},active=ids(day)||[]
+ editing=id
+ const adding=id==null
+ $('#pick').hidden=!adding
+ $('#kind').innerHTML='<option value="">Своё упражнение</option>'+ex.map(([name],i)=>active.includes(i)?'':'<option value="'+i+'">'+esc(name)+'</option>').join('')
+ $('#editTitle').textContent=adding?'Добавить упражнение':'Изменить план'
+ $('#apply').textContent=adding?'Добавить':'Сохранить'
+ $('#when').textContent=fmt(date)+' · только в этот день'
+ $('#remove').hidden=adding
+ function fill(){
+ const i=adding?($('#kind').value===''?null:+$('#kind').value):id
+ const x=current()?.d===date&&current().items.find(v=>v.id===i)
+ const o=day.plan?.[i]||x||{},e=ex[i],custom=!e
+ $('#ename').value=o.name??e?.[0]??''
+ $('#ename').readOnly=!custom
+ $('#sets').value=o.n??2
+ $('#target').value=o.reps??e?.[2]??10
+ $('#weight').value=o.kg??(e?build(data,date).base[i]:0)
+ $('#weight').disabled=!custom&&!e[3];$('#weight').min=custom||!e[3]?'0':'0.01'
+ $('#unit').disabled=!custom
+ $('#unit').value=([4,11].includes(i)||o.sec)?'s':'r'
+ $('#note').value=day.plan?.[i]?.note||''
+ $('#editInfo').textContent=custom?'Для упражнения без отягощения укажи 0 кг.':'Для замены движения убери его и добавь другое. Результаты останутся привязаны к исходному упражнению.'
+ }
+ $('#kind').onchange=fill;fill();dlg.showModal()
+}
+function commitDay(day,i){
+ day.ts=Date.now();validate(day);data[date]=day;dlg.close();save();render()
+ if(i!=null)$('#card'+i)?.scrollIntoView({block:'start'})
+}
+form.onsubmit=e=>{
+ e.preventDefault()
+ let day=structuredClone(data[date]||{group:Math.max(0,schedule(date).g)})
+ day.order=[...(day.order??(schedule(date).g<0&&!data[date]?[]:groups[day.group]))]
+ day.plan??={}
+ const i=editing??($('#kind').value===''?Math.max(ex.length-1,...Object.keys(day.plan).map(Number).filter(Number.isSafeInteger))+1:+$('#kind').value)
+ const name=$('#ename').value.trim(),n=+$('#sets').value,kg=+$('#weight').value
+ if(!name)return $('#ename').focus()
+ if(editing==null&&day.order.length>=32)return alert('В одном дне доступно до 32 упражнений.')
+ if(day[i]?.slice(n).some(s=>s&&(s.k!=null||s.r!=null))&&!confirm('Лишние подходы будут скрыты из отчёта. Чтобы вернуть их, увеличь число подходов. Продолжить?'))return
+ if(i>=ex.length&&day[i]?.some(s=>s&&(s.k!=null||s.r!=null))&&(day.plan[i].sec!==($('#unit').value==='s')||!!kg!==!!day.plan[i].kg))return alert('В этом упражнении уже есть данные. Для смены единиц добавь новое упражнение.')
+ day.plan[i]={name,n,kg,reps:+$('#target').value,sec:$('#unit').value==='s',note:$('#note').value.trim()}
+ if(!day.order.includes(i))day.order.push(i)
+ commitDay(day,i)
+}
+$('#cancel').onclick=()=>dlg.close()
+$('#remove').onclick=()=>{
+ if(!confirm('Убрать упражнение только из этого дня? Его можно вернуть вместе с подходами.'))return
+ const day=structuredClone(data[date]||{group:schedule(date).g})
+ day.order=ids(day).filter(i=>i!==editing)
+ day.removed=[...new Set([...(day.removed||[]),editing])]
+ commitDay(day)
+}
+function removed(day){
+ return (day.removed||[]).filter(i=>Number.isSafeInteger(i)&&!ids(day).includes(i)).map(i=>'<button class="full" data-restore="'+i+'">↶ Вернуть · '+esc(ex[i]?.[0]||day.plan?.[i]?.name)+'</button>').join('')
+}
+const cacheKey='iron.trusted.v4'
+let trusted=false,flight=[],durable=false,trying=false,auto=true,until=0,lastDay=today()
+function persist(){
+ durable=false
+ if(!trusted)return
+ try{
+ localStorage.setItem(cacheKey,JSON.stringify({book,data,queue:[...new Set([...pending,...flight])],versions:Object.fromEntries(Object.keys(known).map(d=>[d,known[d].ts]))}))
+ durable=true
+ }catch{msg('Не удалось записать на устройство. Не закрывай журнал до синхронизации.')}
+}
+function showLocal(){
+ $('#gate').hidden=true;$('nav').hidden=false
+ $('#signin').hidden=false;$('#signin').textContent='Синхронизировать с Google'
+ stat(pending.size?'На устройстве · '+pending.size+' дн.':'На устройстве')
+}
+function restore(){
+ try{
+ const saved=JSON.parse(localStorage.getItem(cacheKey))
+ if(!saved||saved.book!==book)return
+ for(const x of Object.values(saved.data))validate(x)
+ data=saved.data;pending=new Set(saved.queue)
+ known=Object.fromEntries(Object.entries(saved.versions).map(([k,ts])=>[k,{ts}]))
+ trusted=ready=durable=true;showLocal();render()
+ }catch{msg('Не удалось открыть локальную копию. Подключи Google.')}
+}
+function reconnect(){
+ if(ready&&trusted&&auto&&!trying&&navigator.onLine&&(!token||until<Date.now())&&window.google?.accounts?.oauth2){
+ auto=false;login(true)
+ }
+}
+document.addEventListener('click',e=>{
+ if(e.isTrusted&&e.target.closest('[data-fill],[data-edit],#newExercise,[data-tab],[data-set]'))reconnect()
+},true)
+function rollover(){
+ if(lastDay!==today()&&ready&&!dlg.open){
+ if(date===lastDay)pick(today())
+ lastDay=today()
+ }
+}
+window.addEventListener('pageshow',rollover)
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)rollover()
+ else if(ready&&pending.size)send()
+})
+window.addEventListener('storage',e=>{if(e.key===cacheKey&&trusted&&!e.newValue){trusted=false;location.reload()}})
 let book=location.hash.slice(1)||localStorage.ironBook||'',token='',ready=false,known={},meta,client
 const link=()=> 'https://docs.google.com/spreadsheets/d/'+book+'/edit'
 const msg=t=>$('#warn').textContent=t
-async function api(path,body){
- const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+book+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(22000)})
+async function api(path,body,bearer=token){
+ const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+book+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+bearer,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(22000)})
  if(!r.ok)throw Error(String(r.status))
  return r.json()
 }
-async function read(){
- const result=await api('/values/'+encodeURIComponent('Контроль!I2:I'))
+async function read(access=token){
+ const result=await api('/values/'+encodeURIComponent('Контроль!I2:I'),undefined,access)
  const out={}
  for(const [json] of result.values||[])if(json){
  const {date:d,day:x}=JSON.parse(json)
  if(!/^20\d\d-\d\d-\d\d$/.test(d)||![0,1,2].includes(x.group)||!num(x.ts))throw Error('format')
- for(let i of groups[x.group])if(x[i]&&(!Array.isArray(x[i])||x[i].some(s=>s&&[s.k,s.r].some(v=>v!=null&&!num(v)))))throw Error('format')
+ validate(x)
  out[d]=x
  }
  return out
 }
-function requestsFor(data,today){
+function requestsFor(data,today,previous){
+ const oldEnd=plus(Object.keys(previous).concat(today).sort().pop(),28)
+ const oldCount=1+build(previous,oldEnd).history.reduce((n,t)=>n+t.items.reduce((k,x)=>k+x.n,0),0)
  const dates=Object.keys(data).sort(),requests=[]
  let a=build(data,today),rows=[['Дата','День','Движение','Подход','План кг','Цель','Факт кг','Факт','Решение','База кг','Ориентир','Ед.']]
- for(let t of build(data,plus(dates.concat(today).sort().pop(),28)).history.sort((a,b)=>(a.d>today)-(b.d>today)||(a.d>today?a.d.localeCompare(b.d):b.d.localeCompare(a.d))))for(let x of t.items)x.sets.forEach((s,i)=>rows.push([t.d,'АБС'[t.g],x.name,i+1,x.kg||'',x.reps,s.k??'',s.r??'',x.action,x.next||'',x.goal||'',[4,11].includes(x.id)?'сек':'повт']))
+ for(let t of build(data,plus(dates.concat(today).sort().pop(),28)).history.sort((a,b)=>(a.d>today)-(b.d>today)||(a.d>today?a.d.localeCompare(b.d):b.d.localeCompare(a.d))))for(let x of t.items)x.sets.forEach((s,i)=>rows.push([t.d,'АБС'[t.g],x.name,i+1,x.kg||'',x.reps,s.k??'',s.r??'',x.action,x.next||'',x.goal||'',x.sec?'сек':'повт']))
 
  const stats=[['Движение','Ориентир','Лучший, кг','Осталось','База, кг','Прогресс'],...ex.slice(0,3).map(([name,,,,goal],i)=>[name,goal,a.best[i],Math.max(0,goal-a.best[i]),a.base[i],a.best[i]/goal]),['Цель I разряда',490,'','','',''],['Дней с подходами',a.history.filter(t=>t.items.some(x=>x.done)).length,'','','',''],['Обновлено',today,'','','','']]
 
@@ -89,6 +223,8 @@ function requestsFor(data,today){
  if(sheet.gridProperties.rowCount<grid.length+r)requests.push({appendDimension:{sheetId:sheet.sheetId,dimension:'ROWS',length:grid.length+r-sheet.gridProperties.rowCount}})
  requests.push({updateCells:{start:{sheetId:sheet.sheetId,rowIndex:r,columnIndex:c},fields:'userEnteredValue',rows:grid.map(row=>({values:row.map(v=>v===''?{}:{userEnteredValue:typeof v==='number'?{numberValue:v}:{stringValue:v}})}))}})
  }
+ const journal=meta.sheets.find(s=>s.properties.title==='Журнал').properties
+ if(Math.min(oldCount,journal.gridProperties.rowCount)>rows.length)requests.push({repeatCell:{range:{sheetId:journal.sheetId,startRowIndex:rows.length,endRowIndex:Math.min(oldCount,journal.gridProperties.rowCount),startColumnIndex:0,endColumnIndex:12},cell:{},fields:'userEnteredValue'}})
  put('Журнал',0,0,rows)
  put('Контроль',0,0,stats)
  if(dates.length)put('Контроль',1,7,dates.map(date=>[date,JSON.stringify({date,day:data[date]})]))
@@ -100,81 +236,102 @@ function fail(err){
  token='';$('#signin').hidden=false
  msg('Нет доступа. Войди снова через аккаунт владельца. '+code)
  }else if(code==='conflict'||code==='format'){
- msg('Данные изменились. Скачай копию в «Контроль» и обнови страницу.')
+ msg('Есть другая версия. Скачай копию в «Контроль». Для загрузки данных Google нажми «Обновить из облака».')
+ $('#resolve').hidden=false
  }else{
  msg('Нет подтверждения записи. Не закрывай страницу. '+code)
- if(ready)setTimeout(send,10000)
+ if(ready&&pending.size)setTimeout(send,10000)
  }
- stat('Не сохранено')
+ stat(durable?'На устройстве':'Не сохранено')
 }
 async function connect(res){
+ trying=false;until=Date.now()+1000*(Number(res.expires_in)||3600)-60000
+ if(!res.access_token&&ready){showLocal();return msg('Для обновления таблицы нажми «Синхронизировать с Google».')}
  if(!res.access_token)return msg('Вход отменён. Нажми «Войти через Google» и разреши доступ к таблицам.')
- token=res.access_token
+ const access=res.access_token
  try{
- meta=await api('?fields=sheets(properties(sheetId,title,gridProperties(rowCount)))')
- if(!ready){
- known=await read();data=structuredClone(known);ready=true
- localStorage.ironBook=book
- $('#gate').hidden=true;$('nav').hidden=false;render()
+ meta=await api('?fields=sheets(properties(sheetId,title,gridProperties(rowCount)))',undefined,access)
+ const remote=await read(access)
+ token=access;auto=true
+ if(!ready){trusted=$('#remember').checked;ready=true}
+ let changed=false
+ for(const d in remote)if(!pending.has(d)){
+ if(data[d]?.ts!==remote[d].ts)changed=true
+ data[d]=structuredClone(remote[d]);known[d]=remote[d]
  }
+ localStorage.ironBook=book
+ const initial=!$('#gate').hidden
+ $('#gate').hidden=true;$('nav').hidden=false
+ if(initial||changed&&!dlg.open&&!document.activeElement?.matches('[data-set]'))render()
+ persist()
  $('#signin').hidden=true;msg('');stat('Google · подключено');send()
  }catch(err){fail(err)}
 }
-function login(){
+function login(silent=false){
  if(!window.google?.accounts?.oauth2)return msg('Вход Google не загрузился. Открой сайт в Chrome или Safari и обнови страницу.')
- client=google.accounts.oauth2.initTokenClient({client_id:'3486374069-nq64p7d0h2hgbqvld5jnurq9r166vjh5.apps.googleusercontent.com',scope:'https://www.googleapis.com/auth/spreadsheets',callback:connect,error_callback:()=>msg('Разреши всплывающее окно Google и повтори вход.')})
- msg('');client.requestAccessToken({prompt:'select_account'})
+ trying=true
+ client=google.accounts.oauth2.initTokenClient({client_id:'3486374069-nq64p7d0h2hgbqvld5jnurq9r166vjh5.apps.googleusercontent.com',scope:'https://www.googleapis.com/auth/spreadsheets',callback:connect,error_callback:()=>{trying=false;if(silent===true&&ready)showLocal();else msg('Разреши всплывающее окно Google и повтори вход.')}})
+ msg('');client.requestAccessToken({prompt:silent===true?'none':'select_account'})
 }
 function save(){
- pending.add(date);stat('Сохраняю…');clearTimeout(timer);timer=setTimeout(send,500)
+ pending.add(date);persist();if(!token){showLocal();return}stat('Сохраняю…');clearTimeout(timer);timer=setTimeout(send,500)
 }
 async function send(){
+ if(!token&&ready&&pending.size){showLocal();return}
  if(!token||!ready||busy||!pending.size)return
  busy=true;stat('Сохраняю…')
- let list=[...pending];pending.clear()
+ let list=[...pending];flight=list;pending.clear();persist()
  const snapshot=structuredClone(data)
  let ok=false
  try{
- const remote=await read()
+ const remote=await read(),previous={...remote}
  for(const d of list){
  if(remote[d]&&remote[d].ts!==known[d]?.ts&&remote[d].ts!==snapshot[d].ts)throw Error('conflict')
  remote[d]=snapshot[d]
  }
- await api(':batchUpdate',{requests:requestsFor(remote,today())})
+ await api(':batchUpdate',{requests:requestsFor(remote,today(),previous)})
  known=remote
  const check=await read()
  for(const d of list)if(JSON.stringify(check[d])!==JSON.stringify(snapshot[d]))throw Error('conflict')
  for(const d in check)if(!pending.has(d))data[d]=structuredClone(check[d])
  known=check;ok=true;msg('');stat(pending.size?'Сохраняю…':'Google · сохранено')
  }catch(err){list.forEach(d=>pending.add(d));fail(err)}
- finally{busy=false;if(ok&&pending.size)send()}
+ finally{busy=false;flight=[];persist();if(ok&&pending.size)send()}
 }
 async function bind(id){
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id))),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase()
  if(hash!=='C79665C2AE1B3B13E5031C6DB2C2E1C79DCF281F523974B0173C5014B22EE874'){
  $('#setup').hidden=false;$('#signin').hidden=true;return
  }
- book=id;$('#setup').hidden=true;$('#signin').hidden=false;msg('')
+ book=id;restore();$('#setup').hidden=true;$('#signin').hidden=false;msg('')
 }
-$('#signin').onclick=login
+$('#resolve').onclick=async()=>{
+ if(!confirm('Заменить изменения на этом устройстве данными Google? Несинхронизированные подходы будут потеряны.'))return
+ try{
+ const clean=await read()
+ known=clean;data=structuredClone(clean);pending.clear();persist();render();msg('');stat('Google · подключено');$('#resolve').hidden=true
+ }catch(err){fail(err)}
+}
+$('#signin').onclick=()=>login(false)
 $('#pair').onclick=()=>bind($('#url').value.trim().match(/\/d\/([\w-]+)/)?.[1]||'').then(()=>{if(!$('#setup').hidden)msg('Нужна ссылка на исходную таблицу Iron Log.')})
 bind(book)
 window.addEventListener('online',send)
-window.addEventListener('beforeunload',e=>{if(pending.size||busy){e.preventDefault();e.returnValue=''}})
+window.addEventListener('beforeunload',e=>{if(!durable&&(pending.size||busy)){e.preventDefault();e.returnValue=''}})
 function pick(d){date=d;month=d.slice(0,7)+'-01';tab=0;render();scrollTo(0,0)}
 function current(){return build(data,date).history.at(-1)}
 function progress(t){let n=t.items.reduce((s,x)=>s+x.n,0),a=t.items.reduce((s,x)=>s+x.done,0);return '<div class="row"><small>Подходы</small><strong>'+a+' / '+n+'</strong></div>'+bar(a,n)}
-function advice(x){return x.done===x.n?x.action+(x.step?' · базовый вес далее '+x.next+' кг':''):'Заполни вес и повторы или нажми ✓ для плана'}
+function advice(x){return x.done===x.n?x.action+(x.step&&!x.custom?' · базовый вес далее '+x.next+' кг':''):'Заполни вес и повторы или нажми ✓ для плана'}
 function workout(){
  let t=current(),day=data[date]||{},head='<div id="date" class="row"><button id="prev" aria-label="Назад">←</button><button id="now">'+(date===today()?'Сегодня · ':'')+fmt(date)+'</button><button id="next" aria-label="Вперёд">→</button></div>'
- if(!t||t.d!==date)return head+'<section><h1>Восстановление</h1><p>День без обязательной нагрузки.</p>'+(date>=first?titles.map((v,i)=>'<button class="full" data-add="'+i+'">Добавить · '+v+'</button>').join(''):'Старт 22 декабря 2026')+'</section>'
- return head+'<section class="hero"><small>НЕДЕЛЯ '+t.w+'　/　'+'АБС'[t.g]+(t.g===2?' • по желанию':'')+(t.easy?' • разгрузка':'')+'</small><h1>'+titles[t.g]+'</h1><p>'+t.items.length+' упр. · разминка 5–8 мин</p><div id="progress">'+progress(t)+'</div><small>Пробные веса с грифом. Оставляй 2–3 повтора в запасе. При боли остановись.</small></section>'+t.items.map(x=>{
+ if(!t||t.d!==date)return head+(date>=first?'<button class="full active" id="newExercise">＋ Своё упражнение</button>':'')+'<section><h1>Восстановление</h1><p>День без обязательной нагрузки.</p>'+(date>=first?titles.map((v,i)=>'<button class="full" data-add="'+i+'">Добавить · '+v+'</button>').join(''):'Старт 22 декабря 2026')+'</section>'
+ return head+'<section class="hero"><small>НЕДЕЛЯ '+t.w+'　/　'+'АБС'[t.g]+(t.g===2?' • по желанию':'')+(t.easy?' • разгрузка':'')+'</small><h1>'+(day.order?'Моя тренировка':titles[t.g])+'</h1><p>'+t.items.length+' упр. · разминка 5–8 мин</p><div id="progress">'+progress(t)+'</div><small>Пробные веса с грифом. Оставляй 2–3 повтора в запасе. При боли остановись.</small></section><button class="full active" id="newExercise">＋ Добавить упражнение</button>'+removed(day)+t.items.map(x=>{
  let {id,name,n,kg,reps,sets,goal,step}=x
- return '<section><div class="row"><h2>'+name+'</h2><strong>'+n+' × '+reps+(step?' · '+kg+' кг':id===7?' / ногу':' с')+'</strong></div>'+
+ name=esc(name)
+ return '<section class="card" id="card'+id+'"><div class="row"><h2>'+name+'</h2><strong>'+n+' × '+reps+(x.sec?' с':id===7?' / ногу':'')+(step?' · '+kg+' кг':'')+'</strong></div><button class="edit" data-edit="'+id+'">Изменить / убрать</button>'+(x.note?'<p>'+esc(x.note)+'</p>':'')+
  (goal?'<small id="best'+id+'">Лучший вес '+x.best+' / ориентир '+goal+' кг</small>':'')+
- '<details><summary>Техника · отдых '+(id<3?'2–4':'1–2')+' мин</summary><p>'+x.hint+'</p></details><div class="set muted"><span>№</span><span>'+(step?'Вес, кг':'Свой вес')+'</span><span>'+(id===4||id===11?'Секунды':'Повторы')+'</span><span>План</span></div>'+
+ (x.custom?'':'<details><summary>Техника · отдых '+(id<3?'2–4':'1–2')+' мин</summary><p>'+x.hint+'</p></details>')+'<div class="set muted"><span>№</span><span>'+(step?'Вес, кг':'Свой вес')+'</span><span>'+(x.sec?'Секунды':'Повторы')+'</span><span>План</span></div>'+
  sets.map((s,i)=>'<div class="set"><span>'+(i+1)+'</span>'+['k','r'].map(f=>'<input type="number" aria-label="'+name+' '+(i+1)+(f==='k'?' вес':' повторения')+'" min="'+(f==='k'?0.1:0)+'" max="999" step="'+(f==='k'?'0.01':'1')+'" inputmode="'+(f==='k'?'decimal':'numeric')+'" data-set="'+id+','+i+','+f+'" placeholder="'+(f==='k'?kg||'—':reps)+'" value="'+(s[f]??'')+'" '+(!step&&f==='k'?'disabled':'')+'>').join('')+'<button aria-label="По плану" data-fill="'+id+','+i+'" class="'+(num(s.r)&&(!step||s.k>0)?'ok':'')+'">✓</button></div>').join('')+
- (step?'<label><input type="checkbox" data-hard="'+id+'" '+(day['h'+id]?'checked':'')+'> Тяжело • не повышать</label>':'')+'<small id="tip'+id+'">'+advice(x)+'</small></section>'
+ (step&&!x.custom?'<label><input type="checkbox" data-hard="'+id+'" '+(day['h'+id]?'checked':'')+'> Тяжело • не повышать</label>':'')+'<small id="tip'+id+'">'+advice(x)+'</small></section>'
  }).join('')+'<button class="full active" id="forward">Следующее занятие →</button>'
 }
 function calendar(){
@@ -185,7 +342,7 @@ function calendar(){
 function control(){
  let a=build(data,today())
  return '<section class="hero"><small>КЛАССИКА　/　ДО 93 КГ</small><h1>Цель · 490 кг</h1><p>I разряд по сумме трёх движений на одном старте. Распределение по упражнениям примерное.</p></section>'+ex.slice(0,3).map(([name,,,,goal],i)=>'<section><div class="row"><h2>'+name+'</h2><strong>'+a.best[i]+' / '+goal+' кг</strong></div>'+bar(a.best[i],goal)+'<p>До ориентира '+Math.max(0,goal-a.best[i])+' кг · база '+a.base[i]+' кг</p></section>').join('')+
- '<section><h2>Как меняется план</h2><p>Здесь показан наибольший поднятый вес с повтором. Два полных занятия на одинаковом весе дают один шаг вверх. При разных весах берём наименьший. Недобор двух повторов снижает вес на шаг. Каждая четвёртая неделя легче.</p><p>Нулём отметь несделанные повторы. Пустое занятие пропускается.</p></section><section><h2>Облачный журнал</h2><p>Вход выполнен · Google<br>Вес и повторы сохраняются автоматически. Дождись отметки «Google · сохранено» перед выходом.</p><a target="_blank" href="'+link()+'">Открыть Google Таблицы</a><button class="full" id="backup">Скачать копию JSON</button><details><summary>Перенести прежние записи</summary><p>Выбери JSON из прежней версии. Уже заполненные даты останутся без изменений.</p><input type="file" id="import" accept=".json"></details><details><summary>Адреса приложения и таблицы</summary><div style="font:19px/1.6 Consolas,monospace;overflow-wrap:anywhere">'+location.origin+location.pathname+'#'+book+'<br><br>'+link()+'</div></details></section>'
+ '<section><h2>Как меняется план</h2><p>Здесь показан наибольший поднятый вес с повтором. Два полных занятия на одинаковом весе дают один шаг вверх. При разных весах берём наименьший. Недобор двух повторов снижает вес на шаг. Каждая четвёртая неделя легче.</p><p>Нулём отметь несделанные повторы. Пустое занятие пропускается.</p></section><section><h2>Облачный журнал</h2><button class="full" id="'+(trusted?'forget':'trust')+'">'+(trusted?'Забыть устройство':'Запомнить на этом устройстве')+'</button><p>Локальную копию видит любой, кто откроет этот браузер.<br>Вес и повторы сохраняются автоматически. Дождись отметки «Google · сохранено» перед выходом.</p><a target="_blank" href="'+link()+'">Открыть Google Таблицы</a><button class="full" id="backup">Скачать копию JSON</button><details><summary>Перенести прежние записи</summary><p>Выбери JSON из прежней версии. Уже заполненные даты останутся без изменений.</p><input type="file" id="import" accept=".json"></details><details><summary>Адреса приложения и таблицы</summary><div style="font:19px/1.6 Consolas,monospace;overflow-wrap:anywhere">'+location.origin+location.pathname+'#'+book+'<br><br>'+link()+'</div></details></section>'
 }
 document.onchange=async e=>{
  if(e.target.id!=='import'||!e.target.files.length)return
@@ -194,13 +351,14 @@ document.onchange=async e=>{
  for(let [d,x] of Object.entries(old)){
  if(!/^20\d\d-\d\d-\d\d$/.test(d)||data[d]||![0,1,2].includes(x.group))continue
  let day={group:x.group,ts:Date.now()}
- for(let i of groups[x.group]){
- if(Array.isArray(x[i]))day[i]=x[i].slice(0,3).map(s=>({k:num(s?.k)?s.k:null,r:num(s?.r)?s.r:null}))
+ if(x.plan||x.order){validate(x);day.plan=x.plan;day.order=x.order;day.removed=Array.isArray(x.removed)?x.removed.filter(Number.isSafeInteger):[]}
+ for(let i of new Set([...ids(day),...(day.removed||[])])){
+ if(Array.isArray(x[i]))day[i]=x[i].slice(0,12).map(s=>({k:num(s?.k)?s.k:null,r:num(s?.r)?s.r:null}))
  day['h'+i]=!!x['h'+i]
  }
  data[d]=day;pending.add(d);added++
  }
- $('#warn').textContent='Добавлено дней: '+added;stat(added?'Сохраняю…':'Нет новых дат');send();render()
+ persist();$('#warn').textContent='Добавлено дней: '+added;stat(added?'Сохраняю…':'Нет новых дат');send();render()
  }catch{$('#warn').textContent='Не удалось прочитать файл'}
 }
 function render(){
@@ -223,6 +381,22 @@ document.oninput=e=>{
 document.onclick=e=>{
  let b=e.target.closest('button');if(!b)return
  let {tab:t,day,add,fill}=b.dataset
+ if(b.id==='newExercise')return editor(null)
+ if(b.dataset.edit!=null)return editor(+b.dataset.edit)
+ if(b.dataset.restore!=null){
+ const d=structuredClone(data[date]),i=+b.dataset.restore
+ d.order.push(i);return commitDay(d,i)
+ }
+ if(b.id==='trust'){
+ trusted=true;persist();render();return
+ }
+ if(b.id==='forget'){
+ if(pending.size||busy)return alert('Сначала синхронизируй изменения с Google.')
+ if(confirm('Удалить копию с устройства и выйти? Данные в Google останутся.')){
+ trusted=false;localStorage.removeItem(cacheKey);location.reload()
+ }
+ return
+ }
  if(t!=null){tab=+t;render();scrollTo(0,0);return}
  if(day)return pick(day)
  if(add!=null){data[date]={group:+add,ts:Date.now()};save();return render()}

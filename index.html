@@ -54,28 +54,92 @@ body:has(#restBar:not([hidden])){padding-bottom:210px}html{scroll-padding-bottom
 #allStats details{border-top:1px solid #394958;overflow-wrap:anywhere}#allStats summary{padding:10px 0;color:white}#allStats summary div{flex:1;min-width:0}#allStats summary small{display:block;margin-top:4px}#allStats button{font-size:14px;text-align:left}#allStats button small{display:block;margin-top:5px}#planner button{overflow-wrap:anywhere}#planner input{max-width:100%}
 </style>
 <aside id="restBar" class="row" hidden><div><small id="restName"></small><strong id="remaining" role="timer"></strong></div><button id="pauseRest">Пауза</button><button id="moreRest">+30 с</button><button id="stopRest" aria-label="Закрыть таймер">×</button></aside>
-<dialog id="planner"></dialog>
+<style>
+/* One vertical scroll surface per window. */
+html:has(dialog[open]),body:has(dialog[open]){overflow:hidden;overscroll-behavior:none}
+dialog{--gap17:clamp(12px,4vw,20px);position:fixed;inset:auto 0 auto;top:calc(var(--top17,0px) + (var(--h17,100dvh) + env(safe-area-inset-top) - env(safe-area-inset-bottom))/2);transform:translateY(-50%);margin:0 auto;width:min(480px,calc(100vw - 16px));max-width:calc(100% - 16px);max-height:calc(var(--h17,100dvh) - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border-radius:20px;padding:0;overflow:clip;overscroll-behavior:none;background:#18222c;border-color:#3a4a59;box-shadow:0 12px 60px #0007}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#050a10c9;touch-action:none}
+dialog :is(div,form,label,select,input,button,h2,span,p){min-width:0;max-width:100%;overflow-wrap:anywhere}
+dialog :is(input,select){min-height:46px;font-size:16px;width:100%;margin-top:5px;text-overflow:ellipsis}
+dialog input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%}
+dialog input::-webkit-date-and-time-value{text-align:left}
+dialog #editForm{display:flex;flex-direction:column;min-height:0;overflow:clip}
+.pane17{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:none;touch-action:pan-y pinch-zoom;scroll-padding-block:14px;padding:6px var(--gap17) 16px;scrollbar-width:thin;scrollbar-color:#586b78 transparent}
+.pane17:only-child{padding-block:14px}
+html:has(#editor[open]) #planner .pane17{overflow:hidden}
+.top17,.foot17{display:flex;align-items:center;gap:8px;flex:none;padding:10px var(--gap17);background:#202d39}
+.top17{justify-content:space-between;border-bottom:1px solid #394957}
+.top17>div{flex:1}
+.top17 small{color:#b4c6d5;font-size:12px}
+.top17 h2,#cloud .top17 h2{margin:2px 0;font-size:19px;letter-spacing:-.4px}
+.top17 button,#planner .top17 button,#cloud .top17 button{width:44px;min-height:44px;flex:0 0 44px;font-size:22px;line-height:1;background:#334352;padding:0}
+.foot17{border-top:1px solid #394957}
+.foot17 button{margin:0;flex:1;min-height:46px;padding:8px 5px}
+.foot17 .active{flex:1.55}
+#planner .foot17 #jump17{flex:0 0 46px;font-size:22px}
+#planner .periodBtns button{padding:8px 3px}
+#planner #weekGrid select{width:0;flex:1 1 0%}
+#weekGrid label{justify-content:space-between}
+#planner .per,#editor .per{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr)}
+#editor .per input{text-align:center}
+#editor .per.muted{text-align:center;font-size:14px;margin-top:14px;position:sticky;top:-6px;padding:6px 0;background:#18222c;z-index:1;border-bottom:1px solid #394957}
+#editor .pane17{scroll-padding-top:42px}
+#editor input,#editor select{scroll-margin-block:4px}
+#editor .top17 small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#editor .top17 h2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html.compact17 #editor .top17 h2{-webkit-line-clamp:1}
+#editor #repeatFirst{font-size:14px}
+#planner .exercise15{background:#202c38;border:1px solid #354453;border-radius:16px;margin:10px 0;padding:9px 10px 5px}
+#planner .moveRow{grid-template-columns:minmax(0,1fr) repeat(3,42px);padding:0 0 8px}
+#planner .moveRow button{font-size:20px}
+#planner .edit15{flex-wrap:wrap;gap:3px 12px;padding:10px}
+#planner .edit15 span{color:#d7e5ef;line-height:1.45}
+#planner .edit15 b{font-size:14px}
+#planner .gain16 input{width:82px}
+#planner .gain16{gap:6px}
+#planner .limits17{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;padding:3px 0}
+#planner .limits17 label{font-size:13px;margin:2px 0}
+#planner .limits17 input[type=text]{min-height:42px;width:68px;padding:6px}
+#planner .limits17 .hold15{gap:5px}
+#planner .limits17 .hold15 input{flex:0 0 20px}
+#planner .limits17 .hold15:has(:checked){color:var(--lime)}
+#planner .exercise15:has([data-hold15]:checked) .gain16{opacity:.72}
+#planner #letters14{gap:6px}
+#planner #letters14 button{font-size:17px}
+#planner #name14{font-size:18px}
+#planner #goWorkout{font-size:15px}
+#planner #daySplit{color:var(--lime);font-size:15px;background:transparent}
+#planner .copy17{border-top:1px solid #3c4c58;margin-top:10px;padding-top:8px}
+#planner .copy17 summary{color:#cbd9e5}
+dialog :focus-visible{outline:2px solid var(--lime);outline-offset:-2px}
+@media(max-width:365px){#planner .moveRow{grid-template-columns:minmax(0,1fr) repeat(3,40px)}#planner .limits17{gap:0 4px}#planner .limits17 label{font-size:12px}#planner .limits17 input[type=text]{width:60px}#editor .row label:first-child{flex:.75}.foot17 button{font-size:15px}}
+html.compact17 dialog{max-height:calc(var(--h17) - 8px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border-radius:12px}
+html.compact17 :is(.top17,.foot17){padding-block:4px}
+html.compact17 .top17 small{display:none}
+html.compact17 .top17 h2{font-size:16px}
+</style>
+<dialog aria-label="План тренировки" id="planner"></dialog>
 <style>#status{padding:7px 10px;color:var(--lime);font-size:13px}#status:empty{display:none}#cloud h2{flex:1}#cloud #closeCloud{flex:0 0 46px}#cloud p{line-height:1.55}#cloud small{display:block;margin:6px 0}</style>
-<dialog id="cloud"><div class="row"><h2>Синхронизация</h2><button id="closeCloud" aria-label="Закрыть">×</button></div>
-<p id="syncInfo"></p><button class="full active" id="syncNow"></button>
+<dialog id="cloud" aria-label="Синхронизация"><div class="top17"><h2>Синхронизация</h2><button id="closeCloud" aria-label="Закрыть">×</button></div>
+<div class="pane17"><p id="syncInfo"></p>
 <button class="full" id="storeDevice">Запомнить на этом устройстве</button>
 <small>На запомненном телефоне журнал виден всем, кто откроет этот браузер. Без доступа Google можно продолжить тренировку и отправить записи позже.</small>
 <div id="hintRow"><label>Почта для быстрого входа · необязательно<input id="accountHint" type="email" placeholder="Твой адрес Google" autocomplete="email"></label><small>Сохраняется в браузере для подсказки Google при входе. Чтобы удалить адрес, очисти поле.</small><button class="full" id="saveHint">Сохранить адрес</button></div>
 <button class="full" id="switchUser">Выбрать другой аккаунт</button>
 <button class="full" id="exportCloud">Скачать копию JSON</button>
-<button class="full" id="openImport">Загрузить из JSON</button></dialog>
-<dialog id="editor"><form id="editForm">
-<small id="when"></small><h2 id="editTitle"></h2>
+<button class="full" id="openImport">Загрузить из JSON</button></div><div class="foot17"><button class="full active" id="syncNow"></button></div></dialog>
+<dialog id="editor" aria-labelledby="editTitle"><form id="editForm"><div class="top17"><div>
+<small id="when"></small><h2 id="editTitle"></h2></div><button id="closeEdit17" aria-label="Закрыть" type="button">×</button></div><div class="pane17">
 <label id="pick">Из списка или своё<select id="kind"></select></label>
 <label>Упражнение<input id="ename" required maxlength="64" placeholder="Например, подъёмы на носки"></label>
 <div class="row"><label>Подходы<input type="number" inputmode="numeric" id="sets" min="1" max="12" required></label><label>Единицы<select id="unit"><option value="r">Повторения</option><option value="s">Секунды</option></select></label></div>
-<div class="per muted"><span>№</span><span>Вес, кг</span><span id="unitText"></span></div><div id="targets"></div>
+<div class="table17"><div class="per muted"><span>№</span><span>Вес, кг</span><span id="unitText"></span></div><div id="targets"></div></div>
 <button type="button" class="full" id="repeatFirst">Как в первом подходе</button>
 
 <label>Заметка<input id="note" maxlength="160" placeholder="Техника, тренажёр или отдых"></label>
 <p id="editInfo"></p>
-<div class="row"><button id="cancel" type="button">Отмена</button><button id="apply" class="active">Сохранить</button></div>
-<button id="remove" class="full" type="button">Убрать из тренировки</button></form></dialog><script type="module">
+<button id="remove" class="full" type="button">Убрать из тренировки</button></div><div class="foot17"><button id="cancel" type="button">Отмена</button><button id="apply" class="active">Сохранить</button></div></form></dialog><script type="module">
 const first='2026-12-22',ex=[
 ['Присед',15,5,2.5,165,'Рама с упорами. Колени по носкам, стопы на полу.'],
 ['Жим лёжа',10,5,2.5,110,'Страхующий, стопы на полу, пауза на груди.'],
@@ -273,6 +337,38 @@ function validate(x){
  }
 }
 const dlg=$('#editor'),form=$('#editForm')
+function reveal17(el,align){
+ const pane=el?.closest('.pane17')
+ if(!pane)return
+ const r=el.getBoundingClientRect(),box=pane.getBoundingClientRect()
+ const inset=el.closest('#targets')?42:10
+ const dy=align==='center'?(r.top+r.bottom-box.top-box.bottom)/2:r.top<box.top+inset?r.top-box.top-inset:r.bottom>box.bottom-10?r.bottom-box.bottom+10:0
+ if(dy)pane.scrollTop+=dy
+}
+function viewport17(){
+ const view=window.visualViewport
+ if(view&&view.scale!==1)return
+ const h=view?.height||innerHeight,root=document.documentElement
+ root.style.setProperty('--h17',h+'px')
+ root.style.setProperty('--top17',(view?.offsetTop||0)+'px')
+ root.classList.toggle('compact17',h<450)
+ if(document.activeElement?.matches('dialog[open] input,dialog[open] select'))reveal17(document.activeElement)
+}
+function open17(node){
+ viewport17()
+ if(!node.open)node.showModal()
+ const header=node.querySelector('.top17 button')
+ header?.focus({preventScroll:true})
+ node.querySelector('.pane17').scrollTop=0
+}
+window.visualViewport?.addEventListener('resize',viewport17)
+window.visualViewport?.addEventListener('scroll',()=>{if(document.querySelector('dialog[open]'))viewport17()})
+window.addEventListener('resize',viewport17)
+document.addEventListener('focusin',e=>{if(e.target.matches('dialog input,dialog select'))requestAnimationFrame(()=>reveal17(e.target))})
+document.addEventListener('touchmove',e=>{
+ if(e.touches.length!==1||!document.querySelector('dialog[open]'))return
+ if(!e.target.closest('dialog[open] .pane17')&&e.cancelable)e.preventDefault()
+},{passive:false})
 let editing
 let pos15=null
 function preview15(){
@@ -300,6 +396,7 @@ function editor(id,pos=null){
  const o=preview?day.plan?.[i]||x||{}:x||day.plan?.[i]||{},e=customId(i,day.plan?.[i])?null:ex[i],custom=!e
  $('#ename').value=o.name??e?.[0]??''
  $('#ename').readOnly=!custom||!!preview
+ if(!adding)$('#editTitle').textContent=$('#ename').value||'Изменить план'
  $('#sets').value=o.n??2
  const box=$('#targets'),body=!custom&&!e[3]
  box.innerHTML=''
@@ -323,7 +420,7 @@ function editor(id,pos=null){
  $('#note').value=day.plan?.[i]?.note||''
  $('#editInfo').textContent=custom?'Для упражнения без отягощения укажи 0 кг.':'Для замены движения убери его и добавь другое. Результаты останутся привязаны к исходному упражнению.'
  }
- $('#kind').onchange=fill;fill();if(preview)$('#editInfo').textContent='Нажми «Готово», затем сохрани тренировку в редакторе. Для упражнения без веса укажи 0 кг.';dlg.showModal();dlg.scrollTop=0
+ $('#kind').onchange=fill;fill();if(preview)$('#editInfo').textContent='Нажми «Готово», затем сохрани тренировку в редакторе. Для упражнения без веса укажи 0 кг.';open17(dlg)
 }
 function commitDay(day,i){
  Object.assign(day,calendarFields(data[date]));day.ts=Date.now();validate(day);data[date]=day;dlg.close();save();render()
@@ -342,7 +439,7 @@ form.onsubmit=e=>{
  const prev=draft14.items[pos15],idx=catalog15(prev)
  draft14.items[pos15]={idx,name,n,kg,reps,targets,sec:$('#unit').value==='s',note:$('#note').value.trim(),gain:prev.gain,hold:!!prev.hold,anchor:crypto.randomUUID()}
  draft14.dirty=true;dlg.close();draw14()
- $('[data-sets15="'+pos15+'"]').scrollIntoView({block:'center'})
+ reveal17($('[data-sets15="'+pos15+'"]'))
  return
  }
  if(editing==null&&day.order.length>=32)return alert('В одном дне доступно до 32 упражнений.')
@@ -437,7 +534,7 @@ function showLocal(){
 }
 function openSync(){
  $('#accountHint').value=hint
- report();$('#cloud').showModal()
+ report();open17($('#cloud'))
 }
 function resume(){
  rollover()
@@ -676,12 +773,13 @@ function technique(id){
 const plans=[...groups,[1,5,3,12],[0,10,7,4],[12,13,6],[]],labels=[...titles,'Верх тела','Ноги и корпус','Руки и спина','С чистого листа']
 const hasFacts=d=>Object.entries(d||{}).some(([k,a])=>/^\d+$/.test(k)&&Array.isArray(a)&&a.some(s=>s&&(s.k!=null||s.r!=null)))
 const planner=$('#planner')
+planner.addEventListener('cancel',e=>{if($('#leave14')&&draft14?.dirty&&!confirm('Закрыть без сохранения?'))e.preventDefault()})
 function choosePlan(){
  const used=hasFacts(data[date]),sizes=plans.map((p,i)=>i<3?splitFor(i,date).length:p.length)
- planner.innerHTML='<small>'+fmt(date)+'</small><h2>План на день</h2><p>'+(used?'Здесь уже есть результаты. Добавляй упражнения или меняй подходы в журнале. Замена всего дня отключена.':'Выбери вариант и настрой подходы в журнале. При копировании переносятся только план и заметки.')+'</p>'+
+ planner.innerHTML='<div class="top17"><div><small>'+fmt(date)+'</small><h2>План на день</h2></div><button id="closePlan" aria-label="Закрыть">×</button></div><div class="pane17"><p>'+(used?'Здесь уже есть результаты. Добавляй упражнения или меняй подходы в журнале. Замена всего дня отключена.':'Выбери вариант и настрой подходы в журнале. При копировании переносятся только план и заметки.')+'</p>'+
  (used?'<button class="full active" id="appendOne">＋ Добавить упражнение</button>':(data[date]&&!data[date].configOnly?'<button class="full" id="resetDay">Вернуть день по расписанию</button>':'')+'<button class="full" id="restDay">Отдых на эту дату</button>'+labels.map((v,i)=>'<button class="full" data-template="'+i+'">'+v+(sizes[i]?' · '+sizes[i]+' упр.':'')+'</button>').join('')+
- '<label>Скопировать план с даты<input type="date" id="copyDate" min="'+first+'" max="2099-12-31" value="'+(Object.keys(data).filter(d=>d<date).sort().pop()||first)+'"></label><button class="full active" id="copyPlan">Скопировать на '+fmt(date)+'</button>')+'<button class="full" id="closePlan">Закрыть</button>'
- planner.showModal()
+ '<label>Скопировать план с даты<input type="date" id="copyDate" min="'+first+'" max="2099-12-31" value="'+(Object.keys(data).filter(d=>d<date).sort().pop()||first)+'"></label><button class="full active" id="copyPlan">Скопировать на '+fmt(date)+'</button>')+'</div>'
+ open17(planner)
 }
 function applyPlan(i){
  if(hasFacts(data[date]))return
@@ -884,7 +982,7 @@ function editSplit(g,day,mode='all'){
  for(const o of Object.values(data[k].plan||{}))remember(o)
  for(const r of data[k].splits||[])for(const x of r.items)if(typeof x==='object')remember(x)
  }
- planner.innerHTML=`<div class="row"><small>СОСТАВ ТРЕНИРОВКИ</small><button id="leave14" aria-label="Закрыть">×</button></div>
+ planner.innerHTML=`<div class="top17"><div><h2>Состав тренировки</h2></div><button id="leave14" aria-label="Закрыть">×</button></div><div class="pane17">
  <div class="row periodBtns" id="letters14">${titles.map((v,i)=>'<button data-letter="'+i+'">'+'АБС'[i]+'</button>').join('')}</div>
  <h2 id="name14"></h2>
  <label>Применить<select id="period14"><option value="day">Один день</option><option value="week">Неделя · пн – вс</option><option value="month">Месяц</option><option value="all">С даты и дальше</option></select></label>
@@ -897,14 +995,13 @@ function editSplit(g,day,mode='all'){
  <button class="full" id="add14">＋ Добавить в список</button>
  <button class="full edit" id="default14">Вернуть стандартный состав</button>
  <p>«Подходы» открывает вес и повторы каждой строки. Заданные вручную веса используются на первом занятии, затем учитываются фактические результаты.</p>
- <div class="bottom14"><button class="active full" id="save14">Сохранить</button></div>`
+ </div><div class="foot17"><button id="jump17" aria-label="К добавлению упражнения">＋</button><button class="active full" id="save14">Сохранить</button></div>`
  $('#period14').value=mode
  $('#choice14').onchange=()=>$('#custom14').hidden=$('#choice14').value!=='new'
  $('#unit14').onchange=()=>$('#countLabel14 span').textContent=$('#unit14').value==='s'?'Секунды':'Повторы'
  $('#period14').onchange=$('#date14').onchange=()=>{if(!draft14.dirty&&$('#date14').validity.valid){draft14.items=draftItems14(draft14.g,$('#date14').value,$('#period14').value);draw14()}else info14()}
  draw14()
- if(!planner.open)planner.showModal()
- planner.scrollTop=0
+ open17(planner)
 }
 function info14(){
  const d=$('#date14').value,m=$('#period14').value,g=draft14.g
@@ -929,7 +1026,7 @@ function draw14(){
  const summary=p.map(t=>(t.kg?kgText(t.kg)+' × ':'')+t.reps+(v?.sec?' с':'')).join(' · ')
  return '<div class="exercise15"><div class="moveRow"><span>'+(i+1)+'. '+esc(splitName(x))+'</span>'+['↑','↓','×'].map((mark,j)=>'<button data-shift="'+i+','+j+'" aria-label="'+['Вверх','Вниз','Убрать'][j]+' '+esc(splitName(x))+'" '+(j===0&&!i||j===1&&i===items.length-1?'disabled':'')+'>'+mark+'</button>').join('')+'</div>'+
  '<button class="edit15" data-sets15="'+i+'"><b>Подходы · '+p.length+' ›</b><span>'+summary+'</span></button>'+
- (weighted15(x)?'<label class="gain16"><span>Шаг, кг</span><input aria-label="Шаг в кг · '+esc(splitName(x))+'" data-gain16="'+i+'" inputmode="decimal" type="text" maxlength="6" required pattern="[0-9]{1,3}([.,][0-9]{1,2})?" value="'+esc(gainOK16(x.gain)?kgText(x.gain):x.gain??kgText(defaultGain16(catalog15(x))))+'"></label><label class="hold15"><input type="checkbox" data-hold15="'+i+'" '+(x.hold?'checked':'')+'> Не повышать вес</label>':'')+'</div>'
+ (weighted15(x)?'<div class="limits17"><label class="gain16"><span>Шаг, кг</span><input aria-label="Шаг в кг · '+esc(splitName(x))+'" data-gain16="'+i+'" inputmode="decimal" type="text" maxlength="6" required pattern="[0-9]{1,3}([.,][0-9]{1,2})?" value="'+esc(gainOK16(x.gain)?kgText(x.gain):x.gain??kgText(defaultGain16(catalog15(x))))+'"></label><label class="hold15"><input type="checkbox" data-hold15="'+i+'" '+(x.hold?'checked':'')+'> Не повышать вес</label></div>':'')+'</div>'
  }).join('')||'<p>Добавь хотя бы одно упражнение.</p>'
  mark15()
  const names=new Set(items.map(splitKey))
@@ -946,7 +1043,7 @@ function add14(){
  if(!validSplit([...draft14.items,x]))return alert('Проверь название. До 32 упражнений без повторов.')
  if(val==='new'){library14.push(x);$('#move14').value=''}
  draft14.items.push(x);draft14.dirty=true;draw14()
- $('#list14').lastElementChild.scrollIntoView({block:'center'})
+ reveal17($('#list14').lastElementChild,'center')
 }
 function save14(){
  const {g,items}=draft14,mode=$('#period14').value,d=$('#date14').value
@@ -973,14 +1070,14 @@ function save14(){
 }
 function editWeek(mode='week',from=date.startsWith(month.slice(0,7))?date:month){
  if(from<first)from=first
- planner.innerHTML=`<small>КАЛЕНДАРЬ</small><h2>Изменить план</h2>
+ planner.innerHTML=`<div class="top17"><div><h2>Изменить план</h2></div><button id="closePlan" aria-label="Закрыть">×</button></div><div class="pane17">
  <button id="goWorkout" class="full">Открыть тренировку →</button><button id="daySplit" class="full">Изменить состав тренировки</button>
  <label>Период<select id="range"><option value="day">День</option><option value="week">Неделя · пн – вс</option><option value="month">Месяц</option><option value="all">С даты и дальше</option></select></label>
  <label>Дата внутри периода<input id="startDay" type="date" min="${first}" max="2099-12-31" required value="${from}"></label>
  <p id="periodText"></p><div id="shortcuts" class="row">${[1,2,3].map(n=>'<button data-days="'+n+'">'+n+' раз'+(n>1?'а':'')+'</button>').join('')}</div>
  <div id="weekGrid"></div>
  <p id="notes13"></p>
- <div style="background:#1b232d;padding:5px 0 12px"><button class="full active" id="saveWeek">Сохранить</button><button class="full" id="closePlan">Отмена</button></div>`
+ </div><div class="foot17"><button id="cancelWeek17">Отмена</button><button class="full active" id="saveWeek">Сохранить</button></div>`
  $('#range').value=mode
  let draft,dirty=false,previousDay=from,prevMode=mode
  $('#weekGrid').onchange=()=>{dirty=true}
@@ -1011,7 +1108,7 @@ function editWeek(mode='week',from=date.startsWith(month.slice(0,7))?date:month)
  $('#notes13').textContent=protectedDay?'Есть результаты. Открой журнал, чтобы изменить упражнения без потери подходов.':single?'Изменится только выбранная дата. Для настройки упражнений открой журнал.':'Шаблон повторяется по дням недели. Если сроки пересекаются, действует последняя правка. Даты с результатами всегда защищены.'
  }
  $('#range').onchange=$('#startDay').onchange=change
- change();planner.showModal();planner.scrollTop=0
+ change();open17(planner)
 }
 function drawWeek(rule){
  $('#weekGrid').innerHTML=rule.map((v,i)=>{
@@ -1221,6 +1318,9 @@ document.onclick=e=>{
  case 'restDay':if(!hasFacts(data[date])&&(!data[date]||data[date].configOnly||confirm('Заменить план на эту дату отдыхом?'))){planner.close();commitDay({group:0,rest:true,order:[]})}return
  case 'planDay':return choosePlan()
  case 'appendOne':planner.close();return editor(null)
+ case 'jump17':return reveal17($('#choice14'),'center')
+ case 'closeEdit17':return dlg.close()
+ case 'cancelWeek17':
  case 'closePlan':return planner.close()
  case 'copyPlan':return applyPlan(-1)
  case 'stopRest':$('#restBar').hidden=true;return
@@ -1239,7 +1339,7 @@ document.onclick=e=>{
  else{const j=action?i+1:i-1;[a[i],a[j]]=[a[j],a[i]]}
  draft14.dirty=true;draw14()
  const row=$('#list14').children[action===2?Math.min(i,a.length-1):action?i+1:i-1]
- if(row)planner.scrollTop+=row.querySelector('button').getBoundingClientRect().top-h
+ if(row)planner.querySelector('.pane17').scrollTop+=row.querySelector('button').getBoundingClientRect().top-h
  return
  }
  if(b.dataset.calendar)return editWeek('day',b.dataset.calendar)

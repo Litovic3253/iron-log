@@ -2,7 +2,7 @@
 <style>
 #installBox{margin:10px 0}#installBox button{font-size:14px;color:var(--lime);padding:4px 10px;min-height:38px}#offlineReady{display:block;margin-top:4px}#installHelp summary{min-height:32px;font-size:13px}
 @media(display-mode:standalone){#installApp{display:none}}
-.periodBtns button{flex:1;font-size:14px}#receipt{color:var(--lime)}.exercise15{padding:10px 0;border-bottom:1px solid #485869}.exercise15 .moveRow{border:0}.exercise15 .moveRow span{font-weight:650}.edit15{width:100%;display:flex;align-items:center;text-align:left;gap:12px;background:#101b23;font-size:14px;line-height:1.55}.edit15 b{color:var(--lime);font-size:14px;white-space:nowrap}.hold15,#planner .hold15{display:flex;gap:9px;align-items:center;font-size:14px;margin:3px 0}#planner .hold15 input{margin:0;width:22px;min-height:22px;height:22px;accent-color:var(--lime)}.card [id^="range15"]{color:#89d9ff}
+.periodBtns button{flex:1;font-size:14px}#receipt{color:var(--lime)}#planner .gain16{display:flex;align-items:center;justify-content:space-between;font-size:15px;margin:9px 0 3px;color:#c5d5e0}#planner .gain16 input{margin:0;width:105px;text-align:center;color:var(--lime);font-weight:650}#planner .gain16 input:invalid{border-color:salmon}.exercise15{padding:10px 0;border-bottom:1px solid #485869}.exercise15 .moveRow{border:0}.exercise15 .moveRow span{font-weight:650}.edit15{width:100%;display:flex;align-items:center;text-align:left;gap:12px;background:#101b23;font-size:14px;line-height:1.55}.edit15 b{color:var(--lime);font-size:14px;white-space:nowrap}.hold15,#planner .hold15{display:flex;gap:9px;align-items:center;font-size:14px;margin:3px 0}#planner .hold15 input{margin:0;width:22px;min-height:22px;height:22px;accent-color:var(--lime)}.card [id^="range15"]{color:#89d9ff}
 #planner #leave14{flex:0 0 46px}#planner #letters14{position:static}.moveRow{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,40px);gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid #394957}.moveRow span{font-size:14px;overflow-wrap:anywhere}.moveRow button{padding:0;font-size:19px;min-height:44px}.moveRow button:last-child{color:#ffb8a7;background:#392e33}.bottom14{position:sticky;bottom:-18px;background:#1b232d;padding:5px 0 15px}#letters14{margin:10px 0}#letters14 button{font-size:18px}#list14{scroll-margin-bottom:80px}#editSplit{color:var(--lime)}#weekGrid label{display:flex;gap:12px;margin:4px 0;font-size:16px}#weekGrid select{margin:0;flex:1}
 .formGuide{margin:8px 0 12px;border-block:1px solid #394958}
 .formGuide summary{font-weight:650;font-size:15px;color:var(--lime);padding:10px 0;flex-wrap:wrap}
@@ -141,6 +141,7 @@ function validSplit(items){
  else if(x?.idx!=null&&x.n==null){if(x.targets)return false}
  else if(!x||typeof x.name!=='string'||!x.name.trim()||x.name.length>64||!Number.isInteger(x.n)||x.n<1||x.n>12||!Number.isInteger(x.reps)||x.reps<1||x.reps>999||!num(x.kg)||x.kg<0||x.kg>999||typeof x.sec!=='boolean')return false
  if(x?.targets&&(!Array.isArray(x.targets)||x.targets.length!==x.n||x.targets.some(t=>!t||!num(t.kg)||t.kg<0||t.kg>999||!!t.kg!==weighted15(x)||!Number.isInteger(t.reps)||t.reps<1||t.reps>999)))return false
+ if(x?.gain!==undefined&&!gainOK16(x.gain))return false
  const k=splitKey(x)
  if(seen.has(k))return false
  seen.add(k)
@@ -157,6 +158,7 @@ function fromSplit(g,items){
  else{
  const {name,n,kg,reps,sec,targets,note,anchor}=x,id=x.idx??next++
  if(n)item.plan[id]={name,n,kg,reps,sec,targets,note,anchor,catalog:x.idx!=null}
+ if(gainOK16(x.gain))item['inc'+id]=x.gain
  if(x.hold!==undefined)item['h'+id]=!!x.hold
  item.order.push(id)
  }
@@ -185,7 +187,14 @@ function iso(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),S
 function plus(d,n){let t=new Date(d+'T12:00');t.setDate(t.getDate()+n);return iso(t)}
 function schedule(d){let n=(Date.parse(d)-Date.parse(first))/86400000,w=Math.floor(n/7)+1;return {w,g:n<0?-1:[0,3,w>=3?5:-1].indexOf(n%7),easy:w%4===0}}
 const num=v=>typeof v==='number'&&Number.isFinite(v)
-function raise15(k,hold){return hold||k>994?k:Math.round((k+5)*100)/100}
+function defaultGain16(id){
+ if([1,5].includes(id))return 2.5
+ if([9,12,13,17,20,22].includes(id))return 1
+ return 5
+}
+function gainOK16(n){return num(n)&&n>=0&&n<=999&&Math.abs(n*100-Math.round(n*100))<1e-8}
+function raise15(k,hold,gain){return hold||k+gain>999?k:Math.round((k+gain)*100)/100}
+function gainLabel16(gain){return '+'+kgText(gain)+' кг'}
 function build(data,end){
 const records=new Map(),cutoff=today()
 let base=ex.map(e=>e[1]),win=base.map(()=>false),best=base.map(()=>0),history=[],count=0
@@ -202,9 +211,11 @@ for(let d=first;d<=end;d=plus(d,1)){
  let targets=o?.targets??Array.from({length:n},()=>({kg,reps}))
  const sec=custom?o.sec:[4,11].includes(id),note=o?.note
  const key=exerciseKey({name,sec,step}),held=!!day['h'+id],rec=records.get(key)||{min:Infinity,max:0},prev=rec.last
+ const oldWeights=hasFacts(day)&&!day.auto16
+ const gain=day['inc'+id]??(oldWeights?5:defaultGain16(custom?null:id))
  const modern=day.auto15||(!hasFacts(day)&&d>=cutoff)
  if(step&&modern&&prev&&(!o||custom&&!o.targets||o.anchor&&o.anchor===prev.anchor)){
- targets=targets.map((t,i)=>({...t,kg:prev.weights[i]!=null?raise15(prev.weights[i],prev.hold):t.kg}))
+ targets=targets.map((t,i)=>({...t,kg:prev.weights[i]!=null?raise15(prev.weights[i],prev.hold,oldWeights?5:prev.gain??gain):(!oldWeights&&prev.targets?.[i]?prev.targets[i].kg:t.kg)}))
  kg=targets[0].kg
  }
  const mixed=targets.some(v=>v.kg!==kg||v.reps!==reps)
@@ -214,7 +225,7 @@ for(let d=first;d<=end;d=plus(d,1)){
  const lifts=weights.filter(num)
  if(lifts.length){
  rec.min=Math.min(rec.min,...lifts);rec.max=Math.max(rec.max,...lifts)
- rec.last={weights,hold:held,anchor:o?.anchor}
+ rec.last={weights,targets,hold:held,anchor:o?.anchor,gain:oldWeights?undefined:gain}
  records.set(key,rec)
  }
  let action=done?'В процессе':'По плану'
@@ -227,12 +238,12 @@ for(let d=first;d<=end;d=plus(d,1)){
  else {let good=!miss&&!hard&&same,up=good&&win[id]&&low===base[id];base[id]=low+(up?step:0);win[id]=good&&!up;action=up?'Прибавка':good?'Успех 1 из 2':'Повторить'}
  }
  }
- const proposals=weights.map(k=>k==null?null:raise15(k,held))
+ const proposals=weights.map(k=>k==null?null:raise15(k,held,gain))
  if(modern&&lifts.length){
- action=held?'Без прибавки':'План +5 кг'
+ action=held||!gain?'Без прибавки':'План '+gainLabel16(gain)
  if(!custom&&proposals[0]!=null)base[id]=proposals[0]
  }
- return {targets,mixed,id,sec,note,custom,name,n,kg,reps,sets,done,action,next:proposals[0]??base[id],goal,hint,step,best:best[id],held,minimum:rec.min,maximum:rec.max,proposals,modern}
+ return {targets,mixed,id,sec,note,custom,name,n,kg,reps,sets,done,action,next:proposals[0]??base[id],goal,hint,step,best:best[id],held,gain,minimum:rec.min,maximum:rec.max,proposals,modern}
  })
  history.push({d,w,g,easy,items})
 }
@@ -252,6 +263,7 @@ function validate(x){
  if(![0,1,2].includes(x.group)||!num(x.ts))throw Error('format')
  if(x.order!==undefined&&(!Array.isArray(x.order)||new Set(x.order).size!==x.order.length||x.order.length>32))throw Error('format')
  for(const i of ids(x)){
+ if(x['inc'+i]!==undefined&&!gainOK16(x['inc'+i]))throw Error('format')
  if(!Number.isSafeInteger(i)||i<0||i>99999999)throw Error('format')
  const o=x.plan?.[i]
  if(i>=ex.length&&!o)throw Error('format')
@@ -328,7 +340,7 @@ form.onsubmit=e=>{
  if(!name)return $('#ename').focus()
  if(pos15!==null){
  const prev=draft14.items[pos15],idx=catalog15(prev)
- draft14.items[pos15]={idx,name,n,kg,reps,targets,sec:$('#unit').value==='s',note:$('#note').value.trim(),hold:!!prev.hold,anchor:crypto.randomUUID()}
+ draft14.items[pos15]={idx,name,n,kg,reps,targets,sec:$('#unit').value==='s',note:$('#note').value.trim(),gain:prev.gain,hold:!!prev.hold,anchor:crypto.randomUUID()}
  draft14.dirty=true;dlg.close();draw14()
  $('[data-sets15="'+pos15+'"]').scrollIntoView({block:'center'})
  return
@@ -644,7 +656,7 @@ function current(){return build(data,date).history.at(-1)}
 function progress(t){let n=t.items.reduce((s,x)=>s+x.n,0),a=t.items.reduce((s,x)=>s+x.done,0);return '<div class="row"><small>Подходы</small><strong>'+a+' / '+n+'</strong></div>'+bar(a,n)}
 function range15(x){return x.maximum?'Мин. '+kgText(x.minimum)+' кг · Макс. '+kgText(x.maximum)+' кг':'Пока нет выполненных подходов с весом'}
 function advice(x){
- if(x.step&&x.proposals.some(num))return (x.held?'Без прибавки':'Следующий план · +5 кг')+' · '+x.proposals.map(k=>k==null?'—':kgText(k)).join(' / ')+' кг'
+ if(x.step&&x.proposals.some(num))return (x.held||!x.gain?'Без прибавки':'Следующий план · '+gainLabel16(x.gain))+' · '+x.proposals.map(k=>k==null?'—':kgText(k)).join(' / ')+' кг'
  return x.done===x.n?x.action+(x.step&&!x.custom?' · базовый вес далее '+x.next+' кг':''):'Заполни вес и повторы или нажми ✓ для плана'}
 const movementGuides=[["Присед","Силовая рама · Squat Rack","Бёдра и ягодицы","Штанга на спине","Встань лицом к крюкам. Попроси тренера настроить их чуть ниже плеч, а страховочные упоры чуть ниже грифа внизу приседа. Проверь высоту с лёгким грифом.","Подсядь под гриф. Положи его на мышцы верха спины ниже шеи. Сожми гриф обеими руками, выпрямись и отступи на пару коротких шагов.","Стопы примерно на ширине плеч, носки чуть наружу. Вдохни, напряги живот. Сгибай колени и таз одновременно. Колени направляй по линии носков.","Опустись до глубины, где сохраняешь равновесие. Оттолкнись всей стопой. Поднимай плечи и таз вместе. В конце подойди к стойкам и опусти гриф на оба крюка.","Если пятки отрываются или спина округляется, уменьши глубину и вес.","Общий вес грифа и дисков с обеих сторон.","squat","Старт","Нижняя точка"],["Жим лёжа","Горизонтальная скамья · Bench Press","Грудь, трицепсы, передняя часть плеч","Скамья со стойками","Найди ровную скамью с крюками и страховочными упорами. Попроси тренера проверить высоту упоров и страховать тебя со стороны головы.","Ляг глазами под гриф. Стопы устойчиво на полу, ягодицы на скамье. Сведи лопатки. Обхвати гриф большим пальцем. Сними его со страхующим и выведи над плечами.","На вдохе плавно опусти гриф к нижней части груди. Локти направь чуть ближе к бокам. Внизу кисти над локтями. Сохрани короткую паузу без отскока.","Выжми гриф вверх и немного к стойкам до прямых рук над плечами. Закончив, заведи гриф над обоими крюками и опусти на них.","Не опускай гриф на шею. Если он застрял, сразу позови страхующего.","Считай гриф вместе с дисками. Пример: 10 + 2,5 + 2,5 = 15 кг.","bench-press","Над плечами","Касание груди"],["Становая тяга","Помост · Deadlift Platform","Ягодицы, задняя часть бедра, спина","Штанга на помосте","Найди ровный помост и свободную штангу. Стартовая высота грифа примерно на середине голени. Для маленьких дисков попроси тренера подобрать две одинаковые устойчивые опоры.","Поставь стопы на ширине таза, гриф над серединой стоп. Отведи таз назад, возьмись сверху чуть шире ног. Согни колени до лёгкого касания грифа голенями.","Напряги живот, сохрани естественное положение спины. Руки прямые. Плавно натяни гриф и толкай пол ногами. Веди штангу близко к голеням и бёдрам.","Выпрями колени и таз, останься ровно. Для возврата отведи таз назад, после прохождения колен согни ноги. Поставь диски и заново собери исходное положение.","Не дёргай штангу с пола и не отклоняйся назад вверху.","Общий вес штанги. Каждый повтор начинай после остановки на полу.","deadlift","С пола","Выпрямление"],["Горизонтальный блок","Нижний блок · Seated Cable Row","Широчайшие, середина спины, бицепсы","Тяга сидя к животу","Ищи низкую скамью, две площадки для ног и трос впереди на уровне живота. Подойдёт узкая V-образная рукоять. Вставь штырь в плиту до конца.","Возьми рукоять, упрись стопами в площадки. Сядь с чуть согнутыми коленями. Выпрями спину, вытягивая руки вперёд без округления поясницы.","На выдохе потяни рукоять к животу. Проведи локти вдоль боков, мягко сведи лопатки. Корпус остаётся почти вертикальным.","Задержись на мгновение. Плавно выпрями руки и дай лопаткам разойтись. Сохраняй натяжение троса.","Если тянешь за счёт раскачки или поднимаешь плечи к ушам, снизь вес.","Вес по шкале тренажёра. Сравнивай результаты на одном и том же блоке.","cable-close-grip-seated-row","Руки вперёд","Рукоять у живота"],["Планка","Коврик · Forearm Plank","Мышцы живота и плечевого пояса","Упор на предплечьях","Положи коврик на нескользкий пол. Тренажёр не нужен. Если пока трудно держать тело на носках, начни с опорой на колени.","Поставь локти под плечи, предплечья направь вперёд. Слегка оттолкнись от пола, чтобы грудь не проваливалась между плечами.","Подними таз. Напряги живот и ягодицы. Выстрой прямую линию от головы до пяток или до колен. Смотри в пол, дыши спокойно.","Удерживай положение без движения. Останови таймер, как только поясница начинает провисать. Мягко опусти колени на коврик.","Не поднимай таз домиком и не задерживай дыхание ради лишних секунд.","Введи секунды удержания. Вес не нужен. Вариант с колен отметь в заметке.","plank","Проще · с колен","На носках"],["Жим с паузой","Горизонтальная скамья · Bench Press","Грудь, трицепсы, передняя часть плеч","Пауза 1–2 секунды","Используй скамью со стойками и страховочными упорами. Попроси тренера проверить упоры и страховать тебя. Для начала возьми лёгкий гриф, который подходит к стойкам.","Ляг глазами под гриф. Сведи лопатки, прижми ягодицы к скамье, стопы к полу. Полностью обхвати гриф и со страхующим выведи его над плечами.","Плавно опусти гриф к нижней части груди. Останови его на 1–2 секунды в лёгком касании. Сохраняй напряжение рук и спины, кисти над локтями.","Без толчка грудью выжми гриф до прямых рук над плечами. После последнего повтора верни его на оба крюка.","Не расслабляйся под грифом во время паузы. Уменьши вес, если теряешь контроль.","Запиши вес грифа с дисками и число повторов с паузой.","bench-press","Пауза на груди","Жим вверх"],["Верхний блок","Вертикальная тяга · Lat Pulldown","Широчайшие мышцы спины и бицепсы","Тяга сверху к груди","Ищи сиденье с валиком над бёдрами и длинной перекладиной на верхнем тросе. Настрой валик, чтобы бёдра не отрывались от сиденья, а стопы стояли на полу.","Возьми перекладину сверху немного шире плеч. Сядь под валик. Чуть отклонись назад от таза, подними грудь и сохрани этот наклон.","На выдохе веди локти вниз к бокам. Тяни перекладину перед лицом к верхней части груди. Остановись, пока плечи остаются в удобном положении.","На вдохе медленно выпрями руки вверх. Дай плечам свободно подняться без рывка. Сохраняй контроль до конца.","Не тяни перекладину за голову и не ложись назад, чтобы дотянуть её до груди.","Запиши значение на выбранной плите в килограммах.","lat-pulldown-with-pronated-grip","Руки вверху","Локти вниз"],["Выпады назад","Свободная зона · Reverse Lunge","Передняя часть бедра и ягодицы","Шаг назад без веса","Нужен ровный пол и свободное место сзади. Для равновесия можно слегка держаться рукой за неподвижную стойку. Начни без гантелей.","Встань прямо, стопы на ширине таза. Перенеси вес на левую ногу. Шагни правой ногой назад и поставь её на носок, сохраняя ширину между стопами.","Согни обе ноги. Опускай заднее колено к полу без удара. Передняя стопа целиком на полу, колено смотрит туда же, куда носок.","Надави передней стопой на пол и верни заднюю ногу вперёд. Восстанови равновесие и поменяй стороны.","Если качаешься, сократи глубину и ставь ноги на две параллельные линии.","Считай на каждую ногу. Восемь слева и восемь справа запиши как 8.","https://www.muscleandstrength.com/exercises/rear-bodyweight-lunge.html","Стойка","Шаг назад"],["Лёгкий присед","Силовая рама · Squat Rack","Бёдра и ягодицы","Отработка движения","Та же рама со страховочными упорами, что для приседа. Попроси тренера проверить высоту крюков и упоров. Начни с лёгкого грифа, который подходит по длине к стойкам.","Положи гриф на мышцы верха спины ниже шеи. Выпрямись, отступи от крюков, поставь стопы примерно на ширине плеч. Напряги живот.","Медленно опускайся, сгибая таз и колени. Считай до трёх. Держи пятку и обе стороны передней части стопы на полу. Опускайся до комфортной глубины.","Встань плавно, направляя колени по линии носков. Сохраняй одинаковый темп. Верни гриф на оба крюка. Оставь запас в несколько повторов.","Если приходится вставать рывком, снизь вес. Движение должно оставаться управляемым.","Общий вес штанги. Если доступен только тяжёлый гриф, сначала разучи движение без него.","squat","Старт","Медленный спуск"],["Жим гантелей","Скамья со спинкой · Shoulder Press","Плечи и трицепсы","Жим сидя вверх","Найди регулируемую скамью и две одинаковые лёгкие гантели. Подними спинку почти вертикально и проверь фиксатор. Поставь стопы на пол.","Прижми спину к спинке. Подними гантели к плечам. Ладони направь вперёд или слегка внутрь, локти чуть впереди корпуса. Кисти над локтями.","На выдохе плавно выжми гантели вверх. Держи рёбра над тазом, не выгибай поясницу. Руки выпрямляются в удобной амплитуде.","Медленно опусти гантели к плечам. Сохрани предплечья почти вертикальными. После подхода аккуратно верни гантели на бёдра.","Не сталкивай гантели над головой. При дискомфорте в плече остановись.","Вес одной гантели. Для пары по 2 кг впиши 2 кг.","seated-dumbbell-shoulder-press","У плеч","Над головой"],["Сгибание ног","Сгибание ног сидя · Seated Leg Curl","Задняя часть бедра","Пятки вниз и под сиденье","Нужен тренажёр с сиденьем, спинкой и двумя валиками. На нём голени идут вниз и назад. В тренажёре для разгибания ног движение идёт вперёд и вверх.","Настрой спинку так, чтобы сбоку колено оказалось на уровне оси вращения рычага. Нижний валик помести сзади чуть выше пяток, верхний зафиксируй на бёдрах выше колен.","Прижми таз и спину, возьмись за ручки. Из почти прямых ног плавно потяни пятки вниз и под сиденье настолько, насколько удобно.","На мгновение остановись. Медленно дай валику подняться, сохраняя таз на сиденье. Не бросай вес в конце.","Если валик давит на сустав или сползает, остановись и попроси тренера проверить настройку.","Запиши вес по шкале. При смене модели тренажёра начни с лёгкой настройки.","seated-leg-curl","Ноги впереди","Пятки под сиденьем"],["Боковая планка","Коврик · Side Plank","Боковые мышцы живота и ягодицы","Упор на одно предплечье","Ляг боком на коврик. Для простого варианта согни колени. Для полного выпрями ноги и поставь стопы одну на другую или чуть разнеси их для устойчивости.","Расположи нижний локоть под плечом. Предплечье направь вперёд, верхнюю руку положи на таз. Слегка оттолкнись от пола.","Подними таз. Сохрани прямую линию от головы до стоп или до колен. Плечи друг над другом, грудь направлена вперёд. Дыши ровно.","Остановись, когда таз начинает опускаться или корпус поворачивается. Плавно опустись, затем выполни на другом боку.","Не проваливайся в опорном плече. При боли прекрати подход.","Секунды на один бок. При разном времени запиши меньшее, второе укажи в заметке.","side-plank","Проще · с колен","На стопах"],["Бицепс · сгибания","Гантельный ряд · Dumbbell Curl","Бицепсы и мышцы предплечий","Сгибания ладонями вверх","Возьми две одинаковые лёгкие гантели. Встань там, где есть место для движения рук. Станок или скамья не нужны.","Стопы на ширине таза, колени чуть согнуты. Руки вдоль тела, ладони вперёд. Локти близко к бокам. Держи запястья ровно.","Сгибай локти и поднимай обе гантели к плечам. Ладони смотрят вверх по мере подъёма. Остановись, прежде чем локти начнут уходить вперёд.","Плавно опусти гантели почти до прямых рук. Не отпускай вес в нижней части движения. Повтори без маха корпусом.","Если приходится помогать спиной или поднимать плечи, выбери более лёгкую пару.","Укажи вес одной гантели и повторы на каждую руку.","dumbbell-curl","Ладони вперёд","Ладони вверх"],["Бицепс · молотки","Гантельный ряд · Hammer Curl","Плечевая мышца, бицепсы и предплечья","Сгибания нейтральным хватом","Понадобятся две гантели одинакового веса. Начни с пары, которую можешь поднимать без раскачки. Встань устойчиво, оставь место перед собой.","Руки вдоль тела, ладони обращены к бёдрам. Держи рукояти так, словно взял два молотка. Кисти продолжают линию предплечий.","Сгибай локти и веди гантели к плечам. Ладони всё время смотрят друг на друга. В середине движения большие пальцы сверху.","Остановись до того, как локти сдвинутся вперёд. Плавно верни руки вниз, сохраняя положение кистей.","Не разворачивай ладони вверх. Если гантели раскачиваются, уменьши вес.","Укажи вес одной гантели. Если сделал по 10 каждой рукой, впиши 10.","hammer-curl","Ладони к бёдрам","Большой палец сверху"]]
 movementGuides.push(...[["Разгибание ног","Тренажёр сидя · Leg Extension","Передняя поверхность бедра","Как разгибать ноги","Найди сиденье с валиком перед голенями. Подвинь спинку так, чтобы колено совпало с осью рычага сбоку. Валик должен лежать чуть выше стоп.","Прижми таз и спину, возьмись за ручки. Начни с лёгкого веса. Стопы направь вперёд.","Плавно разогни колени и подними валик. Остановись перед резким выпрямлением сустава.","Задержись на мгновение. Медленно вернись, сохраняя контакт с валиком.","Таз остаётся на сиденье. Не бросай груз вниз.","Вес на блоке и повторы двумя ногами.","leg-extension","Колени согнуты","Подними валик"],["Жим ногами","Горизонтальный тренажёр · Seated Leg Press","Бёдра и ягодицы","Как выжимать платформу","Выбери тренажёр с большой платформой и стопкой грузов. Отрегулируй сиденье так, чтобы внизу таз не отрывался от спинки.","Поставь стопы по центру платформы на ширине плеч. Носки слегка наружу, руки на ручках.","Дави всей стопой. Разогни ноги, оставляя колени чуть мягкими. На некоторых моделях отъезжает сиденье.","Согни ноги до комфортной глубины. Колени направляй по линии носков.","Пятки на платформе, поясница не скругляется.","Вес по шкале. Не сравнивай разные тренажёры.","leg-press","Стопы на платформе","Выжми плавно"],["Подъём на носки","Ровный пол и устойчивая опора","Икроножные мышцы","Подъём стоя без веса","Встань перед стойкой и слегка придерживайся рукой. Для начала достаточно собственного веса и ровного пола.","Стопы параллельны на ширине таза. Выпрямись, оставь колени мягкими.","Медленно поднимись на носки обеих ног. Держи опору на передней части стоп, без завала наружу.","Задержись наверху на секунду и плавно опусти пятки на пол.","Не пружинь и не подтягивайся руками.","Число полных подъёмов без веса.","standing-calf-raise","Пятки на полу","Поднимись на носки"],["Жим гантелей на наклонной скамье","Регулируемая скамья и две гантели","Верх груди, трицепс и передняя часть плеча","Жим на наклонной скамье","Подними спинку примерно на 15–30° и проверь фиксатор. Возьми лёгкие гантели. Сядь, поставь их на бёдра и аккуратно ляг, подводя гантели к плечам.","Стопы на полу. Слегка сведи лопатки. Кисти над локтями, локти ближе к корпусу, чем к линии плеч.","Выжми гантели вверх над верхом груди. Не сталкивай их. Сохраняй опору на скамью.","Опусти к краям груди до комфортной глубины. Попроси страховку, если трудно закончить подход.","Не заламывай запястья. Не отрывай таз.","Вес одной гантели и число жимов.","dumbbell-incline-press","Гантели у груди","Жим вверх"],["Разгибание рук на блоке","Верхний блок и канатная рукоять","Трицепс","Разгибание рук вниз","Закрепи канат на верхнем ролике, проверь карабин. Возьмись за концы выше ограничителей, ладони друг к другу.","Отойди на полшага, слегка наклонись. Локти прижаты к бокам, предплечья примерно параллельны полу.","Разогни локти и направь концы каната вдоль бёдер. Двигай предплечьями.","Медленно согни руки до стартового положения. Сохрани натяжение троса.","Плечи неподвижны. Не дави на канат всем телом.","Вес блока и число разгибаний.","tricep-pushdown-with-rope","Локти у корпуса","Разогни руки"],["Сведение рук в кроссовере","Кроссовер · две одиночные рукояти","Грудные мышцы","Сведение стоя","Поставь оба ролика примерно на высоте груди. Выбери одинаковый лёгкий вес с каждой стороны. Возьми рукояти и шагни вперёд.","Одну стопу поставь впереди. Слегка наклони корпус и согни локти. Кисти на уровне груди.","Сведи руки перед собой по дуге, как будто обнимаешь большой мяч. Угол в локтях почти не меняется.","Контролируя тросы, разведи руки до линии корпуса или раньше, если плечам некомфортно.","Не уводи локти далеко за спину. Не пожимай плечами.","Вес одной стороны и число сведений.","standing-cable-chest-fly","Руки разведены","Сведи перед грудью"],["Сгибание на скамье Скотта","Скамья Скотта и одна гантель","Бицепс и плечевая мышца","Сгибание одной рукой","Найди скамью с широкой наклонной подушкой. Подстрой высоту так, чтобы подмышка была у верхнего края, а плечо целиком лежало на опоре.","Помоги второй рукой подать гантель. Ладонь вверх, запястье прямое. Внизу локоть чуть согнут.","Согни руку, направляя гантель к плечу. Сохраняй контакт с подушкой.","Медленно опусти вес, не проваливаясь в нижнюю точку. Повтори другой рукой.","Не отрывай локоть и не выпрямляй руку рывком.","Вес гантели и повторы на каждую руку.","dumbbell-preacher-curl","Рука на опоре","Согни локоть"],["Сгибание рук с EZ-грифом","Изогнутый гриф · EZ bar","Бицепс и плечевая мышца","Сгибание стоя","Выбери лёгкий изогнутый гриф. Уточни его массу. Если используешь блины, установи их симметрично и закрепи замками.","Возьмись снизу за одинаковые изгибы на ширине плеч. Локти возле корпуса, запястья продолжают линию предплечий.","Подними гриф к груди за счёт сгибания локтей. Плечи опущены, корпус неподвижен.","Без раскачки верни гриф к бёдрам. Остановись до резкого выпрямления локтей.","Если приходится отклоняться назад, снизь вес.","Суммарная масса грифа и всех блинов.","ez-curl","Гриф у бёдер","Подними к груди"],["Подъём гантелей в стороны","Две лёгкие гантели · свободная зона","Средняя часть дельтовидных мышц","Подъём рук в стороны","Оставь вокруг себя место для разведения рук. Начни с лёгких гантелей. Встань устойчиво, стопы на ширине таза.","Гантели у бёдер. Слегка согни локти. Держи кисти прямо, большие пальцы смотрят вперёд.","Веди локти в стороны и немного вперёд. Подними руки до комфортной высоты, не выше плеч.","Плавно опусти гантели. Начни следующее повторение без толчка ногами.","Не тяни плечи к ушам и не раскачивай корпус.","Вес одной гантели и повторы.","dumbbell-lateral-raise","Гантели у бёдер","В стороны до плеч"]])
@@ -681,7 +693,7 @@ function applyPlan(i){
  const t=build(data,from).history.at(-1)
  if(t?.d!==from||!t.items.length)return alert('Нет тренировки на выбранную дату.')
  day={group:t.g,order:t.items.map(x=>x.id),plan:{}}
- for(let {id,name,n,kg,reps,sec,note,targets,custom} of t.items)day.plan[id]={catalog:!custom,name,n,kg,reps,sec,note,targets:structuredClone(targets)}
+ for(let {id,name,n,kg,reps,sec,note,targets,custom,gain,held} of t.items){day.plan[id]={catalog:!custom,name,n,kg,reps,sec,note,targets:structuredClone(targets)};day['inc'+id]=gain;day['h'+id]=held}
  }
  if(data[date]&&!data[date].configOnly&&!confirm('Заменить текущий план на '+fmt(date)+'?'))return
  planner.close();commitDay(day)
@@ -808,7 +820,7 @@ function lastPerformance(prev){
 function allHold15(items){
  const weights=items.filter(x=>x.step)
  if(!weights.length)return ''
- return '<label class="hold15"><input type="checkbox" id="holdAll15" '+(weights.every(x=>x.held)?'checked':'')+'> Не повышать вес · все упражнения</label><small>Галочка действует на следующий план. Без неё — предложение +5 кг к каждому выполненному подходу. Для гантелей это +5 кг на одну. Снизь вес вручную, если шаг велик.</small>'
+ return '<label class="hold15"><input type="checkbox" id="holdAll15" '+(weights.every(x=>x.held)?'checked':'')+'> Не повышать вес · все упражнения</label><small>Галочка действует на следующий план. Шаг каждого упражнения можно изменить в редакторе А Б С. Для гантелей он указан на одну гантель.</small>'
 }
 function syncHold15(){
  const box=$('#holdAll15'),all=[...document.querySelectorAll('[data-hard]')]
@@ -827,7 +839,7 @@ function workout(){
  (goal?'<small id="best'+id+'">Лучший вес '+x.best+' / ориентир '+goal+' кг</small>':'')+
  (step?'<small id="range15-'+id+'">'+range15(x)+'</small>':'')+(x.custom?'':technique(id))+restLine(id)+lastPerformance(previous.get(exerciseKey(x)))+'<div class="set muted"><span>№</span><span>'+(step?'Вес, кг':'Свой вес')+'</span><span>'+(x.sec?'Секунды':'Повторы')+'</span><span>План</span></div>'+
  sets.map((s,i)=>'<small class="planLine">План '+(i+1)+' · '+(step?x.targets[i].kg+' кг × ':'')+x.targets[i].reps+(x.sec?' с':id===7?' на ногу':' повт.')+'</small><div class="set"><span>'+(i+1)+'</span>'+['k','r'].map(f=>'<input type="number" aria-label="'+name+' '+(i+1)+(f==='k'?' вес':' повторения')+'" min="'+(f==='k'?0.1:0)+'" max="999" step="'+(f==='k'?'0.01':'1')+'" inputmode="'+(f==='k'?'decimal':'numeric')+'" data-set="'+id+','+i+','+f+'" placeholder="'+(f==='k'?x.targets[i].kg||'—':x.targets[i].reps)+'" value="'+(s[f]??'')+'" '+(!step&&f==='k'?'disabled':'')+'>').join('')+'<button aria-label="По плану" data-fill="'+id+','+i+'" class="'+(num(s.r)&&(!step||s.k>0)?'ok':'')+'">✓</button></div>').join('')+
- (step?'<label><input type="checkbox" data-hard="'+id+'" '+(x.held?'checked':'')+'> Не повышать вес</label>':'')+'<small id="tip'+id+'">'+advice(x)+'</small></section>'
+ (step?'<label><input type="checkbox" data-hard="'+id+'" '+(x.held?'checked':'')+'> Не повышать вес · шаг '+kgText(x.gain)+' кг</label>':'')+'<small id="tip'+id+'">'+advice(x)+'</small></section>'
  }).join('')+'<button id="finishSync" class="full">Синхронизация с Google</button><button class="full active" id="forward">Следующее занятие →</button>'
 }
 let savedPeriod=''
@@ -840,8 +852,8 @@ function draftItems14(g,d,mode){
  if(mode==='day'&&day?.order&&day.group===g&&!day.rest&&!day.configOnly){
  return day.order.map(i=>{
  const o=day.plan?.[i]
- if(!o&&!day['h'+i])return i
- return {...structuredClone(o),idx:customId(i,o)?undefined:i,name:customId(i,o)?o.name:ex[i][0],hold:!!day['h'+i],sec:!!o?.sec}
+ if(!o&&!day['h'+i]&&day['inc'+i]===undefined)return i
+ return {...structuredClone(o),idx:customId(i,o)?undefined:i,name:customId(i,o)?o.name:ex[i][0],gain:day['inc'+i],hold:!!day['h'+i],sec:!!o?.sec}
  })
  }
  return structuredClone(splitFor(g,d))
@@ -877,7 +889,7 @@ function editSplit(g,day,mode='all'){
  <h2 id="name14"></h2>
  <label>Применить<select id="period14"><option value="day">Один день</option><option value="week">Неделя · пн – вс</option><option value="month">Месяц</option><option value="all">С даты и дальше</option></select></label>
  <label>Дата<input id="date14" type="date" min="${first}" max="2099-12-31" required value="${day}"></label>
- <p id="span14"></p><label class="hold15" id="switch15"><input type="checkbox" id="all15"> Не повышать вес у всех</label><small>Без галочки — +5 кг к каждому выполненному подходу на следующей тренировке. У гантелей прибавка указана на одну гантель.</small><div id="list14"></div>
+ <p id="span14"></p><label class="hold15" id="switch15"><input type="checkbox" id="all15"> Не повышать вес у всех</label><small>Прибавка к фактическому весу каждого подхода на следующей тренировке. Для гантелей — на одну гантель. Ноль отключает прибавку.</small><div id="list14"></div>
  <label>Добавить упражнение<select id="choice14"></select></label>
  <div id="custom14" hidden><label>Название<input id="move14" maxlength="64" required></label>
  <label>Единицы<select id="unit14"><option value="r">Повторения</option><option value="s">Секунды</option></select></label>
@@ -917,7 +929,7 @@ function draw14(){
  const summary=p.map(t=>(t.kg?kgText(t.kg)+' × ':'')+t.reps+(v?.sec?' с':'')).join(' · ')
  return '<div class="exercise15"><div class="moveRow"><span>'+(i+1)+'. '+esc(splitName(x))+'</span>'+['↑','↓','×'].map((mark,j)=>'<button data-shift="'+i+','+j+'" aria-label="'+['Вверх','Вниз','Убрать'][j]+' '+esc(splitName(x))+'" '+(j===0&&!i||j===1&&i===items.length-1?'disabled':'')+'>'+mark+'</button>').join('')+'</div>'+
  '<button class="edit15" data-sets15="'+i+'"><b>Подходы · '+p.length+' ›</b><span>'+summary+'</span></button>'+
- (weighted15(x)?'<label class="hold15"><input type="checkbox" data-hold15="'+i+'" '+(x.hold?'checked':'')+'> Не повышать вес</label>':'')+'</div>'
+ (weighted15(x)?'<label class="gain16"><span>Шаг, кг</span><input aria-label="Шаг в кг · '+esc(splitName(x))+'" data-gain16="'+i+'" inputmode="decimal" type="text" maxlength="6" required pattern="[0-9]{1,3}([.,][0-9]{1,2})?" value="'+esc(gainOK16(x.gain)?kgText(x.gain):x.gain??kgText(defaultGain16(catalog15(x))))+'"></label><label class="hold15"><input type="checkbox" data-hold15="'+i+'" '+(x.hold?'checked':'')+'> Не повышать вес</label>':'')+'</div>'
  }).join('')||'<p>Добавь хотя бы одно упражнение.</p>'
  mark15()
  const names=new Set(items.map(splitKey))
@@ -938,6 +950,7 @@ function add14(){
 }
 function save14(){
  const {g,items}=draft14,mode=$('#period14').value,d=$('#date14').value
+ for(const el of document.querySelectorAll('[data-gain16]'))if(!el.reportValidity())return
  if(!$('#date14').reportValidity()||!validSplit(items))return
  const [a,z]=spanFor(d,mode)
  let item
@@ -1115,7 +1128,7 @@ function trends(a){
 function control(){
  let a=build(data,today())
  return rankCard(a)+allStats(a)+trends(a)+resources()+
- '<section><h2>Как меняется план</h2><p>Здесь показан наибольший поднятый вес с повтором. После первого занятия каждый подход берёт фактический вес соответствующей строки плюс 5 кг. Например, 20 и 25 кг станут 25 и 30 кг. «Не повышать вес» оставляет фактические веса. Новая ручная настройка приоритетна. Для пропущенного подхода остаётся план. Это подсказка, а не обязательный вес. Для малых весов, гантелей и лёгких дней отключи прибавку или выбери меньший шаг вручную.</p><p>Нулём отметь несделанные повторы. Пустое занятие пропускается.</p></section><section><h2>Облачный журнал</h2><button class="full active" id="syncSettings">Синхронизация и быстрый вход</button><button class="full" id="'+(trusted?'forget':'trust')+'">'+(trusted?'Забыть устройство':'Запомнить на этом устройстве')+'</button><p>Локальную копию видит любой, кто откроет этот браузер.<br>Вес и повторы сохраняются автоматически. Дождись отметки «Google · сохранено» перед выходом.</p><button class="full" id="backup">Скачать копию JSON</button><details><summary>Перенести прежние записи</summary><p>Выбери JSON из прежней версии. Уже заполненные даты останутся без изменений.</p><input type="file" id="import" accept=".json"></details><details><summary>Адреса приложения и таблицы</summary><div style="font:19px/1.6 Consolas,monospace;overflow-wrap:anywhere">'+location.origin+location.pathname+'#'+book+'<br><br>'+link()+'</div></details></section>'
+ '<section><h2>Как меняется план</h2><p>Здесь показан наибольший поднятый вес с повтором. После первого занятия каждый подход берёт фактический вес соответствующей строки плюс выбранный шаг. Например, при шаге 2,5 кг подходы с 20 и 25 кг станут 22,5 и 27,5 кг. «Не повышать вес» оставляет фактические веса. Новая ручная настройка приоритетна. Для пропущенного подхода остаётся план. Это подсказка, а не обязательный вес. Для малых весов, гантелей и лёгких дней отключи прибавку или выбери меньший шаг вручную.</p><p>Нулём отметь несделанные повторы. Пустое занятие пропускается.</p></section><section><h2>Облачный журнал</h2><button class="full active" id="syncSettings">Синхронизация и быстрый вход</button><button class="full" id="'+(trusted?'forget':'trust')+'">'+(trusted?'Забыть устройство':'Запомнить на этом устройстве')+'</button><p>Локальную копию видит любой, кто откроет этот браузер.<br>Вес и повторы сохраняются автоматически. Дождись отметки «Google · сохранено» перед выходом.</p><button class="full" id="backup">Скачать копию JSON</button><details><summary>Перенести прежние записи</summary><p>Выбери JSON из прежней версии. Уже заполненные даты останутся без изменений.</p><input type="file" id="import" accept=".json"></details><details><summary>Адреса приложения и таблицы</summary><div style="font:19px/1.6 Consolas,monospace;overflow-wrap:anywhere">'+location.origin+location.pathname+'#'+book+'<br><br>'+link()+'</div></details></section>'
 }
 document.onchange=async e=>{
  if(e.target.id!=='import'||!e.target.files.length)return
@@ -1124,11 +1137,12 @@ document.onchange=async e=>{
  if(!old||Array.isArray(old)||typeof old!=='object')throw Error('format')
  for(let [d,x] of Object.entries(old)){
  if(!/^20\d\d-\d\d-\d\d$/.test(d)||data[d]||![0,1,2].includes(x.group))continue
- let day={group:x.group,ts:Date.now(),version:x.version,auto15:!!x.auto15,fromTemplate:!!x.fromTemplate,...calendarFields(x),rest:!!x.rest,configOnly:!!x.configOnly}
+ let day={group:x.group,ts:Date.now(),version:x.version,auto16:!!x.auto16,auto15:!!x.auto15,fromTemplate:!!x.fromTemplate,...calendarFields(x),rest:!!x.rest,configOnly:!!x.configOnly}
  if(x.plan||x.order){validate(x);day.plan=x.plan;day.order=x.order;day.removed=Array.isArray(x.removed)?x.removed.filter(Number.isSafeInteger):[]}
  for(let i of new Set([...ids(day),...(day.removed||[])])){
  if(Array.isArray(x[i]))day[i]=x[i].slice(0,12).map(s=>({k:num(s?.k)?s.k:null,r:num(s?.r)?s.r:null}))
  day['h'+i]=!!x['h'+i]
+ if(gainOK16(x['inc'+i]))day['inc'+i]=x['inc'+i]
  }
  validate(day);staged[d]=day
  }
@@ -1143,7 +1157,7 @@ function render(){
 }
 function touch(){
  const day=baseDay(date)
- if(!hasFacts(day))day.auto15=true
+ if(!hasFacts(day)){day.auto15=true;day.auto16=true}
  return data[date]=day
 }
 function update(id){
@@ -1155,6 +1169,16 @@ function update(id){
 }
 document.oninput=e=>{
  let a=e.target,{hard,set}=a.dataset
+ if(a.dataset.gain16!=null){
+ const pos=+a.dataset.gain16,x=draft14.items[pos],obj=typeof x==='number'?{idx:x,name:ex[x][0]}:x
+ a.setCustomValidity('')
+ const gain=Number(a.value.replace(',','.'))
+ const ok=a.validity.valid&&gainOK16(gain)
+ if(!ok)a.setCustomValidity('Введи число от 0 до 999 кг. Например, 2,5 или 1,25.')
+ draft14.items[pos]={...obj,gain:ok?gain:a.value}
+ draft14.dirty=true
+ return
+ }
  if(a.id==='all15'||a.dataset.hold15!=null){
  draft14.items=draft14.items.map((x,i)=>{
  if(!weighted15(x)||a.id!=='all15'&&i!==+a.dataset.hold15)return x
@@ -1203,7 +1227,7 @@ document.onclick=e=>{
  case 'pauseRest':tick();deadline=deadline?0:Date.now()+left*1000;return tick()
  case 'moreRest':tick();left+=30;if(deadline)deadline=Date.now()+left*1000;return tick()
  }
- if(b.dataset.sets15!=null)return editor(null,+b.dataset.sets15)
+ if(b.dataset.sets15!=null){const input=$('[data-gain16="'+b.dataset.sets15+'"]');if(input&&!input.reportValidity())return;return editor(null,+b.dataset.sets15)}
  if(b.dataset.letter!=null){
  if(+b.dataset.letter!==draft14.g&&(!draft14.dirty||confirm('Переключить шаблон без сохранения изменений?')))editSplit(+b.dataset.letter,$('#date14').value||date,$('#period14').value)
  return

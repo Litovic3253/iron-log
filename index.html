@@ -3,7 +3,7 @@
 #installBox{margin:10px 0}#installBox button{font-size:14px;color:var(--lime);padding:4px 10px;min-height:38px}#offlineReady{display:block;margin-top:4px}#installHelp summary{min-height:32px;font-size:13px}
 @media(display-mode:standalone){#installApp{display:none}}
 .periodBtns button{flex:1;font-size:14px}#receipt{color:var(--lime)}#planner .gain16{display:flex;align-items:center;justify-content:space-between;font-size:15px;margin:9px 0 3px;color:#c5d5e0}#planner .gain16 input{margin:0;width:105px;text-align:center;color:var(--lime);font-weight:650}#planner .gain16 input:invalid{border-color:salmon}.exercise15{padding:10px 0;border-bottom:1px solid #485869}.exercise15 .moveRow{border:0}.exercise15 .moveRow span{font-weight:650}.edit15{width:100%;display:flex;align-items:center;text-align:left;gap:12px;background:#101b23;font-size:14px;line-height:1.55}.edit15 b{color:var(--lime);font-size:14px;white-space:nowrap}.hold15,#planner .hold15{display:flex;gap:9px;align-items:center;font-size:14px;margin:3px 0}#planner .hold15 input{margin:0;width:22px;min-height:22px;height:22px;accent-color:var(--lime)}.card [id^="range15"]{color:#89d9ff}
-#planner #leave14{flex:0 0 46px}#planner #letters14{position:static}.moveRow{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,40px);gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid #394957}.moveRow span{font-size:14px;overflow-wrap:anywhere}.moveRow button{padding:0;font-size:19px;min-height:44px}.moveRow button:last-child{color:#ffb8a7;background:#392e33}.bottom14{position:sticky;bottom:-18px;background:#1b232d;padding:5px 0 15px}#letters14{margin:10px 0}#letters14 button{font-size:18px}#list14{scroll-margin-bottom:80px}#editSplit{color:var(--lime)}.track18 .line18{display:grid;grid-template-columns:1.28fr 1fr 1fr;gap:7px;align-items:center;margin:10px 0;font-size:14px}.line18>div,.line18 input,.line18 select{min-width:0}.line18 input{padding:9px 3px;text-align:center}.track18 select{padding:5px;font-size:16px;min-height:42px;width:100%}.track18 small{display:block;color:#89d9ff}.track18 .muted span:not(:first-child){text-align:center}.track18 input[data-run18=fact]{color:var(--lime)}.track18 input:invalid{border-color:salmon}#runEditor18{background:#101b23;border-radius:16px;padding:12px;margin:12px 0}#runEditor18 .line18{grid-template-columns:1fr 1fr}.track18 .full{font-size:14px}#weekGrid label{display:flex;gap:12px;margin:4px 0;font-size:16px}#weekGrid select{margin:0;flex:1}
+#planner #leave14{flex:0 0 46px}#planner #letters14{position:static}.moveRow{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,40px);gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid #394957}.moveRow span{font-size:14px;overflow-wrap:anywhere}.moveRow button{padding:0;font-size:19px;min-height:44px}.moveRow button:last-child{color:#ffb8a7;background:#392e33}.bottom14{position:sticky;bottom:-18px;background:#1b232d;padding:5px 0 15px}#letters14{margin:10px 0}#letters14 button{font-size:18px}#list14{scroll-margin-bottom:80px}#editSplit{color:var(--lime)}.track18 .line18{display:grid;grid-template-columns:1.28fr 1fr 1fr;gap:7px;align-items:center;margin:10px 0;font-size:14px}.line18>div,.line18 input,.line18 select{min-width:0}.line18 input{padding:9px 3px;text-align:center}.track18 select{padding:5px;font-size:16px;min-height:42px;width:100%}.track18 small{display:block;color:#89d9ff}.track18 .muted span:not(:first-child){text-align:center}.track18 input[data-run18=fact]{color:var(--lime)}.track18 input:invalid{border-color:salmon}#runEditor18{background:#101b23;border-radius:16px;padding:12px;margin:12px 0}#runEditor18 .line18{grid-template-columns:1fr 1fr}.track18 .full{font-size:14px}.pace19,.tempo19{padding:10px 4px;background:#233542;border-radius:12px}.pace19 b,.pace19 strong{text-align:center;font-size:16px}.pace19 small{padding-left:4px}.tempo19,#runGraph19 .reading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.tempo19{padding:12px;margin:10px 0}.tempo19 strong{font-size:18px}#runGraph19 .row{flex-wrap:wrap}#runGraph19 .lift{margin:18px 0}#runGraph19 .targets button{padding:0}#runGraph19 .lift b{font-size:16px}#weekGrid label{display:flex;gap:12px;margin:4px 0;font-size:16px}#weekGrid select{margin:0;flex:1}
 .formGuide{margin:8px 0 12px;border-block:1px solid #394958}
 .formGuide summary{font-weight:650;font-size:15px;color:var(--lime);padding:10px 0;flex-wrap:wrap}
 .formGuide summary small{margin-left:auto;font-size:13px;font-weight:400}
@@ -182,7 +182,7 @@ function groupFor(d,db=data,keys){
  if(d<first)return -1
  return routineFor(d,db,keys)[weekday(d)]
 }
-const fields18=['speed','incline','km'],labels18=['Скорость','Наклон','Дистанция'],units18=['км/ч','%','км']
+const fields18=['speed','incline','km','minutes','seconds'],labels18=['Скорость','Наклон','Дистанция','Минуты','Секунды'],units18=['км/ч','%','км','мин','с']
 function plan18(d,index=splitRules(data)){
  return index[2].find(r=>r.start<=d&&d<=r.end)?.runPlan||{}
 }
@@ -190,14 +190,14 @@ function unit18(p,i){return i<2&&p[fields18[i]+'Level']?'ур.':units18[i]}
 function recorded18(x){return fields18.some(k=>num(x?.actual?.[k]))}
 function value18(v){return num(v)?String(v).replace('.',','):''}
 function validRun18(p){
- return p&&typeof p==='object'&&!Array.isArray(p)&&fields18.every((k,i)=>p[k]==null||num(p[k])&&p[k]>=(i===1?-99:0)&&p[k]<=999)
+ return p&&typeof p==='object'&&!Array.isArray(p)&&fields18.every((k,i)=>p[k]==null||num(p[k])&&p[k]>=(i===1?-99:0)&&p[k]<=999&&(i<3||Number.isInteger(p[k])&&(i!==4||p[k]<60)))
 }
 function runInputs18(p,prefix,actual){
  return fields18.map((k,i)=>{
  const unit=unit18(p,i)
- const input=(key,v,h)=>'<input aria-label="'+labels18[i]+' · '+(key==='fact'?'факт':'план')+'" data-run18="'+key+'" data-field="'+k+'" type="text" inputmode="decimal" maxlength="7" placeholder="'+h+'" value="'+value18(v)+'">'
- return '<div class="line18"><div>'+labels18[i]+(i===2?'<small>км</small>':'<select aria-label="Единицы · '+labels18[i]+'" data-unit18="'+prefix+'" data-field="'+k+'"><option value="scale">'+units18[i]+'</option><option value="level" '+(unit==='ур.'?'selected':'')+'>Уровень</option></select>')+'</div>'+input(prefix,p[k],'—')+(actual?input('fact',actual[k],value18(p[k])||'—'):'')+'</div>'
- }).join('')
+ const input=(key,v,h)=>'<input aria-label="'+labels18[i]+' · '+(key==='fact'?'факт':'план')+'" data-run18="'+key+'" data-field="'+k+'" type="text" inputmode="'+(i>=3?'numeric':'decimal')+'" maxlength="'+(i===4?2:i===3?3:7)+'" placeholder="'+h+'" value="'+value18(v)+'">'
+ return '<div class="line18"><div>'+labels18[i]+(i>=2?'<small>'+units18[i]+'</small>':'<select aria-label="Единицы · '+labels18[i]+'" data-unit18="'+prefix+'" data-field="'+k+'"><option value="scale">'+units18[i]+'</option><option value="level" '+(unit==='ур.'?'selected':'')+'>Уровень</option></select>')+'</div>'+input(prefix,p[k],'—')+(actual?input('fact',actual[k],value18(p[k])||'—'):'')+'</div>'
+ }).join('')+'<div id="tempo19'+prefix+'">'+timeRow19(p,actual)+'</div>'
 }
 function runBuilder18(){
  const box=$('#runEditor18')
@@ -207,6 +207,11 @@ function runBuilder18(){
 }
 function read18(a){
  const raw=a.value.trim().replace(',','.'),v=raw===''?null:Number(raw)
+ if(['minutes','seconds'].includes(a.dataset.field)){
+ const sec=a.dataset.field==='seconds',ok=v===null||(/^\d+$/.test(raw)&&v<=(sec?59:999))
+ a.setCustomValidity(ok?'':sec?'Секунды от 0 до 59':'Минуты от 0 до 999')
+ return ok?v:undefined
+ }
  const ok=v===null||(/^-?(?:\d{1,3}(?:\.\d{0,3})?|\.\d{1,3})$/.test(raw)&&v>=(a.dataset.field==='incline'?-99:0)&&v<=999)
  a.setCustomValidity(ok?'':'Введи число до 999, например 1,25.')
  return ok?v:undefined
@@ -222,12 +227,12 @@ function template18(){
  return result
 }
 function summary18(run){
- return fields18.map((k,i)=>num(run.actual?.[k])?labels18[i]+' '+value18(run.actual[k])+' '+unit18(run.plan,i):'').filter(Boolean).join(' · ')
+ return [...fields18.slice(0,3).map((k,i)=>num(run.actual?.[k])?labels18[i]+' '+value18(run.actual[k])+' '+unit18(run.plan,i):''),duration19(run.actual)?'Время '+elapsed19(duration19(run.actual)):'',pace19(run.actual)?'Темп '+pace19(run.actual)+' мин/км':''].filter(Boolean).join(' · ')
 }
 function treadmill18(t,history){
  if(!t.run)return ''
  const last=history.slice(0,-1).reverse().find(x=>recorded18(x.run)&&x.d<=today())
- return '<section id="track18" class="track18"><small>С　/　КАРДИО</small><h2>Бег на дорожке</h2><p>Укажи настройки с дисплея. Прибавка веса здесь не применяется.</p>'+
+ return '<section id="track18" class="track18"><small>С　/　КАРДИО</small><h2>Бег на дорожке</h2><p>Для темпа заполни дистанцию и время бега. Если секунд нет, оставь поле пустым.</p>'+
  (last?'<div class="prior"><strong>В прошлый раз · '+shortDay(last.d)+'</strong><p>'+summary18(last.run)+'</p></div>':'')+
  '<div class="line18 muted"><span>Показатель</span><span>План</span><span>Факт</span></div>'+runInputs18(t.run.plan,'plan',t.run.actual||{})+
  '<button id="planned18" class="full">✓ Заполнить пустые поля по плану</button><small id="status18">'+status18(t.run)+'</small></section>'
@@ -236,15 +241,17 @@ function status18(run){return run.actual?.km>0?'Пройдено '+value18(run.a
 function saveRun18(a){
  const k=a?.dataset.field,mode=a?.dataset.run18
  if(mode==='template'||a?.dataset.unit18==='template'){
- draft14.dirty=true;if(mode)read18(a);return
+ draft14.dirty=true;if(mode){read18(a);refreshTempo19('template')}return
  }
  const val=mode?read18(a):null
- if(val===undefined)return
+ if(val===undefined){refreshTempo19('plan');$('#status18').textContent=a.validationMessage;return}
  const day=touch(),run=day.run
  if(!run)return
  const f=run.actual??={}
  if(!a){
+ const hasTime=f.minutes!=null||f.seconds!=null
  for(const field of fields18){
+ if(hasTime&&(field==='minutes'||field==='seconds'))continue
  const input=$('[data-run18="fact"][data-field="'+field+'"]')
  if(!input.value&&num(run.plan[field])){f[field]=run.plan[field];input.value=value18(f[field])}
  }
@@ -256,13 +263,79 @@ function saveRun18(a){
  if(val==null)delete dest[k];else dest[k]=val
  if(mode==='plan')$('[data-run18="fact"][data-field="'+k+'"]').placeholder=value18(val)||'—'
  }
- day.ts=Date.now();save();$('#status18').textContent=status18(run)
+ day.ts=Date.now();save();refreshTempo19('plan');$('#status18').textContent=$('#track18 input:invalid')?.validationMessage||status18(run)
+}
+function clock19(seconds){
+ const t=Math.round(seconds)
+ return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
+}
+function elapsed19(seconds){
+ const t=Math.round(seconds)
+ return Math.floor(t/60)+' мин '+String(t%60).padStart(2,'0')+' с'
+}
+function duration19(p){return (p?.minutes||0)*60+(p?.seconds||0)}
+function pace19(p){return p?.km>0&&duration19(p)>0?clock19(duration19(p)/p.km):''}
+function timeRow19(p,f){
+ return '<div class="line18 pace19"><small>Темп<br>мин/км</small><b>'+(pace19(p)||'—')+'</b>'+(f?'<strong>'+(pace19(f)||'—')+'</strong>':'')+'</div>'
+}
+function refreshTempo19(prefix){
+ const formData=key=>{
+ const obj={}
+ for(const input of document.querySelectorAll('[data-run18="'+key+'"]')){
+ if(['km','minutes','seconds'].includes(input.dataset.field)){
+ if(!input.validity.valid)return {}
+ obj[input.dataset.field]=Number(input.value.replace(',','.'))
+ }
+ }
+ return obj
+ }
+ $('#tempo19'+prefix).innerHTML=timeRow19(formData(prefix),prefix==='plan'?formData('fact'):null)
+}
+function runGraph19(runs,end,selected,setting=false){
+ const currentWeek=Math.max(1,schedule(today()).w)
+ end=end||currentWeek
+ const firstW=Math.max(1,end-5),weeks=Array.from({length:end-firstW+1},(_,i)=>firstW+i)
+ const last=runs.find(t=>weeks.includes(t.w)&&((t.run.actual.km||0)>0||duration19(t.run.actual)>0||t.run.actual.speed>0))
+ if(!weeks.includes(selected))selected=last?.w||end
+ const totals={},speed=[],duration=[],distance=[],maximum=[]
+ for(const t of runs){
+ const v=t.run.actual,seconds=duration19(v),km=v.km||0
+ const w=totals[t.w]??={time:0,km:0,bothTime:0,bothKm:0,max:0,missing:0}
+ w.time+=seconds;w.km+=km
+ if(seconds>0&&km>0){w.bothTime+=seconds;w.bothKm+=km}
+ else if(seconds||km)w.missing++
+ if(!t.run.plan.speedLevel&&v.speed>0)w.max=Math.max(w.max,v.speed)
+ }
+ for(const [i,t] of Object.entries(totals)){
+ if(t.time>0)duration[i]={k:t.time/60}
+ if(t.km>0)distance[i]={k:t.km}
+ if(t.bothTime>0)speed[i]={k:3600*t.bothKm/t.bothTime}
+ if(t.max>0)maximum[i]={k:t.max}
+ }
+ const chosen=totals[selected]
+ function panel(series,title,unit,color){
+ const {point,chart,delta}=weekChart(series,weeks,selected,color,title,unit,'run')
+ const diff=unit==='мин'&&point&&series[selected-1]?Math.round(60*(point.k-series[selected-1].k)):null
+ const change=diff===null?delta:diff===0?'Без изменений':(diff>0?'+':'−')+elapsed19(Math.abs(diff))+' за неделю'
+ const value=point?(unit==='мин'?elapsed19(point.k*60):unit==='км'?value18(Math.round(point.k*1000)/1000)+' км':kgText(point.k)+' '+unit):'Нет данных'
+ return `<div class="lift" style="--lift:${color}"><div class="row"><b>${title}</b><small>${unit}</small></div>${chart}<div class="reading"><strong>${value}</strong><small>${change}</small></div></div>`
+ }
+ return `<div id="runGraph19" class="exerciseCharts" data-end19="${end}" data-week19="${selected}" data-max19="${setting?1:0}">
+ <div class="row pager"><button data-window19="${firstW-1}" aria-label="Раньше" ${firstW===1?'disabled':''}>←</button><button data-window19="${currentWeek}">Недели ${firstW}–${end}</button><button data-window19="${Math.min(currentWeek,end+6)}" aria-label="Позже" ${end===currentWeek?'disabled':''}>→</button></div>
+ <p>Неделя ${selected} · ${shortDay(weekStart(selected))} – ${shortDay(plus(weekStart(selected),6))}</p>
+ <div class="tempo19">Средний темп <strong>${chosen?.bothKm?clock19(chosen.bothTime/chosen.bothKm)+' мин/км':'—'}</strong></div>
+ ${chosen?.missing?'<p>Для части записей не хватает времени или дистанции. Они не входят в средний темп и скорость.</p>':''}
+ <div class="row periodBtns"><button data-mode19="0" class="${setting?'':'active'}">Средняя</button><button data-mode19="1" class="${setting?'active':''}">Макс. на табло</button></div>
+ ${panel(setting?maximum:speed,setting?'Скорость на табло':'Средняя скорость','км/ч','#79d9ff')}
+ ${panel(duration,'Время бега','мин','#ffbf7e')}
+ ${panel(distance,'Дистанция','км','#c0f767')}
+ </div>`
 }
 function totals18(a){
  const runs=a.history.filter(t=>recorded18(t.run)).reverse()
- if(!runs.length)return ''
  const km=runs.reduce((n,t)=>n+(t.run.actual.km||0),0)
- return '<section><details><summary>Бег на дорожке · '+value18(Math.round(km*1000)/1000)+' км</summary>'+runs.map(t=>'<button class="full" data-day="'+t.d+'">'+fmt(t.d)+' · '+t.d.slice(0,4)+'<br><small>'+summary18(t.run)+'</small></button>').join('')+'</details></section>'
+ return '<section id="runs19"><h2>Бег на дорожке</h2><p>Нажми на дату для просмотра недели. Время и дистанция суммируются. Средняя скорость и темп рассчитаны по записям с временем и дистанцией. Максимум на табло учитывает только скорость в км/ч.</p>'+
+ (runs.length?runGraph19(runs)+'<details><summary>История · '+value18(Math.round(km*1000)/1000)+' км</summary>'+runs.map(t=>'<button class="full" data-day="'+t.d+'">'+fmt(t.d)+' · '+t.d.slice(0,4)+'<br><small>'+summary18(t.run)+'</small></button>').join('')+'</details>':'<p>Заполни «Факт» в лёгком дне, чтобы увидеть графики.</p>')+'</section>'
 }
 function splitRules(db){
  const out=[[],[],[]]
@@ -681,12 +754,13 @@ async function read(access=token){
 }
 function requestsFor(data,today,previous){
  const oldEnd=plus(Object.keys(previous).concat(today).sort().pop(),28)
- const oldCount=1+build(previous,oldEnd).history.reduce((n,t)=>n+t.items.reduce((k,x)=>k+x.n,0)+(t.run?3:0),0)
+ const oldCount=1+build(previous,oldEnd).history.reduce((n,t)=>n+t.items.reduce((k,x)=>k+x.n,0)+(t.run?6:0),0)
  const dates=Object.keys(data).sort(),requests=[]
  let a=build(data,today),rows=[['Дата','День','Движение','Подход','План кг','План, ед.','Факт кг','Факт','Решение','База кг','Ориентир','Ед.']]
  for(let t of build(data,plus(dates.concat(today).sort().pop(),28)).history.sort((a,b)=>(a.d>today)-(b.d>today)||(a.d>today?a.d.localeCompare(b.d):b.d.localeCompare(a.d)))){
  for(let x of t.items)x.sets.forEach((s,i)=>rows.push([t.d,data[t.d]?.order&&!data[t.d]?.fromTemplate?'Свой':'АБС'[t.g],x.name,i+1,x.targets[i].kg||'',x.targets[i].reps,s.k??'',s.r??'',x.action,x.proposals[i]??(x.step?x.targets[i].kg:''),x.goal||'',x.sec?'сек':'повт']))
  if(t.run)fields18.forEach((k,i)=>rows.push([t.d,'С','Дорожка · '+labels18[i],'','',t.run.plan[k]??'','',t.run.actual?.[k]??'','','','',unit18(t.run.plan,i)]))
+ if(t.run)rows.push([t.d,'С','Дорожка · Средний темп','','',pace19(t.run.plan),'',pace19(t.run.actual),'','','','мин/км'])
  }
 
  const stats=[['Движение','Ориентир','Лучший, кг','Осталось','База, кг','Прогресс'],...ex.slice(0,3).map(([name,,,,goal],i)=>[name,goal,a.best[i],Math.max(0,goal-a.best[i]),a.base[i],a.best[i]/goal]),['Цель I разряда',490,'','','',''],['Дней с подходами',a.history.filter(t=>t.items.some(x=>x.done)||t.run?.actual?.km>0).length,'','','',''],['Обновлено',today,'','','','']]
@@ -926,7 +1000,7 @@ function weekChart(series,weeks,selected,color,name,unit,local){
  <svg viewBox="0 0 316 138" aria-hidden="true">
  <rect x="${xp(weeks.indexOf(selected))-132/weeks.length}" y="6" width="${264/weeks.length}" height="130" rx="8" fill="${color}" opacity=".085"/>
  ${grid}<path d="${line}" stroke="${color}" stroke-width="2.7" fill="none" stroke-linejoin="round"/>${marks}</svg>
- <div class="targets">${weeks.map(w=>`<button data-${local?"metric":"week"}="${w}" aria-pressed="${w===selected}" aria-label="${esc(name)}, неделя ${w}, ${series[w]?kgText(series[w].k)+ ' '+unit+(local?'':' × '+series[w].r):'нет записи'}"></button>`).join('')}</div></div>`
+ <div class="targets">${weeks.map(w=>`<button data-${local==="run"?"point19":local?"metric":"week"}="${w}" aria-pressed="${w===selected}" aria-label="${esc(name)}, неделя ${w}, ${series[w]?kgText(series[w].k)+ ' '+unit+(local?'':' × '+series[w].r):'нет записи'}"></button>`).join('')}</div></div>`
  return {vals,chart,point,delta}
 }
 let exerciseSeries=[]
@@ -1244,7 +1318,7 @@ function resources(){
  <a class="movesBook full" href="./Iron-Log-Exercises.pdf?v=13" target="_blank" rel="noopener noreferrer">Техника упражнений · PDF</a>
  <details><summary>Как поменять состав А, Б или С</summary><p>Открой «Редактор тренировок» в журнале или календаре. Выбери букву, дату и срок. Стрелки меняют порядок, × убирает движение. Внизу списка можно добавить упражнение или создать своё.</p><p>На один день можно назначить выбранную тренировку даже вместо отдыха. Для недели, месяца и последующих занятий меняется только выбранная буква. При пересечении периодов действует последняя правка. Индивидуальные планы и дни с результатами сохраняются.</p></details>
  <details><summary>План и отдых между подходами</summary><p>Выбери дату в календаре и нажми «План на день». Собери тренировку с нуля или скопируй другую. В «Изменить / убрать» задай вес и повторы для каждого подхода. Кнопка ✓ дополнит пустые поля по плану и запустит отдых. При ручном вводе нажми «▶ Отдых». Длительность можно выбрать рядом.</p></details>
- <details><summary>Бег на дорожке</summary><p>Открой С в редакторе и укажи скорость, наклон и расстояние. В конце лёгкого дня введи факт с дорожки. В таблице каждая величина занимает отдельную строку. В F смотри план, в H — факт, в L — единицы измерения.</p></details><details><summary>Как читать «Журнал»</summary>
+ <details><summary>Бег на дорожке</summary><p>Открой С в редакторе и укажи скорость, наклон, расстояние и время. Средний темп — время на один километр. Например, 2 км за 13 минут дают 6:30 мин/км. В конце лёгкого дня введи факт с дорожки. В таблице каждая величина занимает отдельную строку. В F смотри план, в H — факт, в L — единицы измерения.</p></details><details><summary>Как читать «Журнал»</summary>
  <p>Одна строка соответствует одному подходу. Найди дату, упражнение и номер подхода в <strong>A–D</strong>. Записывай результаты в приложении. При сохранении оно заново формирует лист.</p>
  <p><strong>E и F · план</strong><br>Вес и повторы или секунды на подход. На тренировке ориентируйся на эти цифры и карточку упражнения.</p>
  <p><strong>G и H · факт</strong><br>Вес и повторы, которые ты ввёл. Для планки смотри секунды. В L указаны единицы.</p>
@@ -1442,6 +1516,13 @@ document.onclick=e=>{
  if(b.dataset.rest!=null)return startRest(b.dataset.rest)
  let {tab:t,day,add,fill}=b.dataset
  if(b.id==='toHelp')return $('.resources').scrollIntoView({block:'start'})
+ if(b.matches('[data-mode19],[data-point19],[data-window19]')){
+ const box=$('#runGraph19'),top=box.getBoundingClientRect().top
+ const runs=build(data,today()).history.filter(t=>recorded18(t.run)).reverse()
+ box.outerHTML=runGraph19(runs,+(b.dataset.window19??box.dataset.end19),+(b.dataset.point19??b.dataset.window19??box.dataset.week19),!!+(b.dataset.mode19??box.dataset.max19))
+ window.scrollBy(0,$('#runGraph19').getBoundingClientRect().top-top)
+ return
+ }
  if(b.dataset.metric!=null||b.dataset.period!=null){
  const panel=b.closest('.exerciseCharts'),top=panel.getBoundingClientRect().top
  const end=+(b.dataset.period??panel.dataset.until)

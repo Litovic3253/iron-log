@@ -3,7 +3,7 @@
 #installBox{margin:10px 0}#installBox button{font-size:14px;color:var(--lime);padding:4px 10px;min-height:38px}#offlineReady{display:block;margin-top:4px}#installHelp summary{min-height:32px;font-size:13px}
 @media(display-mode:standalone){#installApp{display:none}}
 .periodBtns button{flex:1;font-size:14px}#receipt{color:var(--lime)}#planner .gain16{display:flex;align-items:center;justify-content:space-between;font-size:15px;margin:9px 0 3px;color:#c5d5e0}#planner .gain16 input{margin:0;width:105px;text-align:center;color:var(--lime);font-weight:650}#planner .gain16 input:invalid{border-color:salmon}.exercise15{padding:10px 0;border-bottom:1px solid #485869}.exercise15 .moveRow{border:0}.exercise15 .moveRow span{font-weight:650}.edit15{width:100%;display:flex;align-items:center;text-align:left;gap:12px;background:#101b23;font-size:14px;line-height:1.55}.edit15 b{color:var(--lime);font-size:14px;white-space:nowrap}.hold15,#planner .hold15{display:flex;gap:9px;align-items:center;font-size:14px;margin:3px 0}#planner .hold15 input{margin:0;width:22px;min-height:22px;height:22px;accent-color:var(--lime)}.card [id^="range15"]{color:#89d9ff}
-#planner #leave14{flex:0 0 46px}#planner #letters14{position:static}.moveRow{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,40px);gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid #394957}.moveRow span{font-size:14px;overflow-wrap:anywhere}.moveRow button{padding:0;font-size:19px;min-height:44px}.moveRow button:last-child{color:#ffb8a7;background:#392e33}.bottom14{position:sticky;bottom:-18px;background:#1b232d;padding:5px 0 15px}#letters14{margin:10px 0}#letters14 button{font-size:18px}#list14{scroll-margin-bottom:80px}#editSplit{color:var(--lime)}#weekGrid label{display:flex;gap:12px;margin:4px 0;font-size:16px}#weekGrid select{margin:0;flex:1}
+#planner #leave14{flex:0 0 46px}#planner #letters14{position:static}.moveRow{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,40px);gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid #394957}.moveRow span{font-size:14px;overflow-wrap:anywhere}.moveRow button{padding:0;font-size:19px;min-height:44px}.moveRow button:last-child{color:#ffb8a7;background:#392e33}.bottom14{position:sticky;bottom:-18px;background:#1b232d;padding:5px 0 15px}#letters14{margin:10px 0}#letters14 button{font-size:18px}#list14{scroll-margin-bottom:80px}#editSplit{color:var(--lime)}.track18 .line18{display:grid;grid-template-columns:1.28fr 1fr 1fr;gap:7px;align-items:center;margin:10px 0;font-size:14px}.line18>div,.line18 input,.line18 select{min-width:0}.line18 input{padding:9px 3px;text-align:center}.track18 select{padding:5px;font-size:16px;min-height:42px;width:100%}.track18 small{display:block;color:#89d9ff}.track18 .muted span:not(:first-child){text-align:center}.track18 input[data-run18=fact]{color:var(--lime)}.track18 input:invalid{border-color:salmon}#runEditor18{background:#101b23;border-radius:16px;padding:12px;margin:12px 0}#runEditor18 .line18{grid-template-columns:1fr 1fr}.track18 .full{font-size:14px}#weekGrid label{display:flex;gap:12px;margin:4px 0;font-size:16px}#weekGrid select{margin:0;flex:1}
 .formGuide{margin:8px 0 12px;border-block:1px solid #394958}
 .formGuide summary{font-weight:650;font-size:15px;color:var(--lime);padding:10px 0;flex-wrap:wrap}
 .formGuide summary small{margin-left:auto;font-size:13px;font-weight:400}
@@ -182,6 +182,88 @@ function groupFor(d,db=data,keys){
  if(d<first)return -1
  return routineFor(d,db,keys)[weekday(d)]
 }
+const fields18=['speed','incline','km'],labels18=['Скорость','Наклон','Дистанция'],units18=['км/ч','%','км']
+function plan18(d,index=splitRules(data)){
+ return index[2].find(r=>r.start<=d&&d<=r.end)?.runPlan||{}
+}
+function unit18(p,i){return i<2&&p[fields18[i]+'Level']?'ур.':units18[i]}
+function recorded18(x){return fields18.some(k=>num(x?.actual?.[k]))}
+function value18(v){return num(v)?String(v).replace('.',','):''}
+function validRun18(p){
+ return p&&typeof p==='object'&&!Array.isArray(p)&&fields18.every((k,i)=>p[k]==null||num(p[k])&&p[k]>=(i===1?-99:0)&&p[k]<=999)
+}
+function runInputs18(p,prefix,actual){
+ return fields18.map((k,i)=>{
+ const unit=unit18(p,i)
+ const input=(key,v,h)=>'<input aria-label="'+labels18[i]+' · '+(key==='fact'?'факт':'план')+'" data-run18="'+key+'" data-field="'+k+'" type="text" inputmode="decimal" maxlength="7" placeholder="'+h+'" value="'+value18(v)+'">'
+ return '<div class="line18"><div>'+labels18[i]+(i===2?'<small>км</small>':'<select aria-label="Единицы · '+labels18[i]+'" data-unit18="'+prefix+'" data-field="'+k+'"><option value="scale">'+units18[i]+'</option><option value="level" '+(unit==='ур.'?'selected':'')+'>Уровень</option></select>')+'</div>'+input(prefix,p[k],'—')+(actual?input('fact',actual[k],value18(p[k])||'—'):'')+'</div>'
+ }).join('')
+}
+function runBuilder18(){
+ const box=$('#runEditor18')
+ if(!box||draft14.g!==2)return
+ const d=$('#date14').value,p=$('#period14').value==='day'&&data[d]?.run?.plan||plan18(d)
+ box.innerHTML='<h2>Бег на дорожке</h2><p>План на лёгкий день. Можно оставить поля пустыми.</p>'+runInputs18(p,'template')
+}
+function read18(a){
+ const raw=a.value.trim().replace(',','.'),v=raw===''?null:Number(raw)
+ const ok=v===null||(/^-?(?:\d{1,3}(?:\.\d{0,3})?|\.\d{1,3})$/.test(raw)&&v>=(a.dataset.field==='incline'?-99:0)&&v<=999)
+ a.setCustomValidity(ok?'':'Введи число до 999, например 1,25.')
+ return ok?v:undefined
+}
+function template18(){
+ const result={}
+ for(const a of document.querySelectorAll('[data-run18="template"]')){
+ const v=read18(a)
+ if(v===undefined){a.reportValidity();return null}
+ if(v!=null)result[a.dataset.field]=v
+ }
+ for(const a of document.querySelectorAll('[data-unit18="template"]'))result[a.dataset.field+'Level']=a.value==='level'
+ return result
+}
+function summary18(run){
+ return fields18.map((k,i)=>num(run.actual?.[k])?labels18[i]+' '+value18(run.actual[k])+' '+unit18(run.plan,i):'').filter(Boolean).join(' · ')
+}
+function treadmill18(t,history){
+ if(!t.run)return ''
+ const last=history.slice(0,-1).reverse().find(x=>recorded18(x.run)&&x.d<=today())
+ return '<section id="track18" class="track18"><small>С　/　КАРДИО</small><h2>Бег на дорожке</h2><p>Укажи настройки с дисплея. Прибавка веса здесь не применяется.</p>'+
+ (last?'<div class="prior"><strong>В прошлый раз · '+shortDay(last.d)+'</strong><p>'+summary18(last.run)+'</p></div>':'')+
+ '<div class="line18 muted"><span>Показатель</span><span>План</span><span>Факт</span></div>'+runInputs18(t.run.plan,'plan',t.run.actual||{})+
+ '<button id="planned18" class="full">✓ Заполнить пустые поля по плану</button><small id="status18">'+status18(t.run)+'</small></section>'
+}
+function status18(run){return run.actual?.km>0?'Пройдено '+value18(run.actual.km)+' км':'Введи пройденную дистанцию в км'}
+function saveRun18(a){
+ const k=a?.dataset.field,mode=a?.dataset.run18
+ if(mode==='template'||a?.dataset.unit18==='template'){
+ draft14.dirty=true;if(mode)read18(a);return
+ }
+ const val=mode?read18(a):null
+ if(val===undefined)return
+ const day=touch(),run=day.run
+ if(!run)return
+ const f=run.actual??={}
+ if(!a){
+ for(const field of fields18){
+ const input=$('[data-run18="fact"][data-field="'+field+'"]')
+ if(!input.value&&num(run.plan[field])){f[field]=run.plan[field];input.value=value18(f[field])}
+ }
+ }else if(!mode){
+ if((num(f[k])||num(run.plan[k]))&&!confirm('Изменить единицы? Числа останутся прежними.')){a.value=run.plan[k+'Level']?'level':'scale';return}
+ run.plan[k+'Level']=a.value==='level'
+ }else{
+ const dest=mode==='fact'?f:run.plan
+ if(val==null)delete dest[k];else dest[k]=val
+ if(mode==='plan')$('[data-run18="fact"][data-field="'+k+'"]').placeholder=value18(val)||'—'
+ }
+ day.ts=Date.now();save();$('#status18').textContent=status18(run)
+}
+function totals18(a){
+ const runs=a.history.filter(t=>recorded18(t.run)).reverse()
+ if(!runs.length)return ''
+ const km=runs.reduce((n,t)=>n+(t.run.actual.km||0),0)
+ return '<section><details><summary>Бег на дорожке · '+value18(Math.round(km*1000)/1000)+' км</summary>'+runs.map(t=>'<button class="full" data-day="'+t.d+'">'+fmt(t.d)+' · '+t.d.slice(0,4)+'<br><small>'+summary18(t.run)+'</small></button>').join('')+'</details></section>'
+}
 function splitRules(db){
  const out=[[],[],[]]
  for(const d in db)for(const r of db[d].splits||[]){
@@ -234,7 +316,7 @@ function effectiveDay(db,d,g,index){
  if(old&&!old.configOnly&&(old.rest||old.order||old.plan||old.version!==12||hasFacts(old)))return old
  const items=splitFor(g,d,index)
  if(!items||items===groups[g])return old
- return {...calendarFields(old),...fromSplit(g,items)}
+ return {...calendarFields(old),run:old?.run,...fromSplit(g,items)}
 }
 function baseDay(d){
  const g=groupFor(d)
@@ -309,7 +391,8 @@ for(let d=first;d<=end;d=plus(d,1)){
  }
  return {targets,mixed,id,sec,note,custom,name,n,kg,reps,sets,done,action,next:proposals[0]??base[id],goal,hint,step,best:best[id],held,gain,minimum:rec.min,maximum:rec.max,proposals,modern}
  })
- history.push({d,w,g,easy,items})
+ const run=g===2?(data[d]?.run??(d>=cutoff?{plan:plan18(d,splits)}:null)):null
+ history.push({d,w,g,easy,items,run})
 }
 return {history,base,best,count}
 }
@@ -321,7 +404,8 @@ const stat=t=>$('#status').textContent=t
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 function ids(day){return day.order??(day.version===12?groups:legacy)[day.group]}
 function validate(x){
- if(x.splits!==undefined&&(!Array.isArray(x.splits)||x.splits.length>9||x.splits.some(r=>!r||![0,1,2].includes(r.g)||!['all','month','week'].includes(r.mode)||!num(r.ts)||!validSplit(r.items))))throw Error('format')
+ if(x.run&&(!validRun18(x.run.plan)||x.run.actual&&!validRun18(x.run.actual)))throw Error('format')
+ if(x.splits!==undefined&&(!Array.isArray(x.splits)||x.splits.length>9||x.splits.some(r=>!r||![0,1,2].includes(r.g)||!['all','month','week'].includes(r.mode)||!num(r.ts)||r.runPlan&&!validRun18(r.runPlan)||!validSplit(r.items))))throw Error('format')
  if(x.ranges&&Object.entries(x.ranges).some(([m,r])=>!['week','month','all'].includes(m)||!num(r?.ts)||!Array.isArray(r.days)||r.days.length!==7||r.days.some(v=>![-1,0,1,2].includes(v))))throw Error('format')
  if(x.routine&&!validRule(x.routine)||x.weekOnly&&!validRule(x.weekOnly))throw Error('format')
  if(![0,1,2].includes(x.group)||!num(x.ts))throw Error('format')
@@ -597,12 +681,15 @@ async function read(access=token){
 }
 function requestsFor(data,today,previous){
  const oldEnd=plus(Object.keys(previous).concat(today).sort().pop(),28)
- const oldCount=1+build(previous,oldEnd).history.reduce((n,t)=>n+t.items.reduce((k,x)=>k+x.n,0),0)
+ const oldCount=1+build(previous,oldEnd).history.reduce((n,t)=>n+t.items.reduce((k,x)=>k+x.n,0)+(t.run?3:0),0)
  const dates=Object.keys(data).sort(),requests=[]
- let a=build(data,today),rows=[['Дата','День','Движение','Подход','План кг','План повт./с','Факт кг','Факт','Решение','База кг','Ориентир','Ед.']]
- for(let t of build(data,plus(dates.concat(today).sort().pop(),28)).history.sort((a,b)=>(a.d>today)-(b.d>today)||(a.d>today?a.d.localeCompare(b.d):b.d.localeCompare(a.d))))for(let x of t.items)x.sets.forEach((s,i)=>rows.push([t.d,data[t.d]?.order&&!data[t.d]?.fromTemplate?'Свой':'АБС'[t.g],x.name,i+1,x.targets[i].kg||'',x.targets[i].reps,s.k??'',s.r??'',x.action,x.proposals[i]??(x.step?x.targets[i].kg:''),x.goal||'',x.sec?'сек':'повт']))
+ let a=build(data,today),rows=[['Дата','День','Движение','Подход','План кг','План, ед.','Факт кг','Факт','Решение','База кг','Ориентир','Ед.']]
+ for(let t of build(data,plus(dates.concat(today).sort().pop(),28)).history.sort((a,b)=>(a.d>today)-(b.d>today)||(a.d>today?a.d.localeCompare(b.d):b.d.localeCompare(a.d)))){
+ for(let x of t.items)x.sets.forEach((s,i)=>rows.push([t.d,data[t.d]?.order&&!data[t.d]?.fromTemplate?'Свой':'АБС'[t.g],x.name,i+1,x.targets[i].kg||'',x.targets[i].reps,s.k??'',s.r??'',x.action,x.proposals[i]??(x.step?x.targets[i].kg:''),x.goal||'',x.sec?'сек':'повт']))
+ if(t.run)fields18.forEach((k,i)=>rows.push([t.d,'С','Дорожка · '+labels18[i],'','',t.run.plan[k]??'','',t.run.actual?.[k]??'','','','',unit18(t.run.plan,i)]))
+ }
 
- const stats=[['Движение','Ориентир','Лучший, кг','Осталось','База, кг','Прогресс'],...ex.slice(0,3).map(([name,,,,goal],i)=>[name,goal,a.best[i],Math.max(0,goal-a.best[i]),a.base[i],a.best[i]/goal]),['Цель I разряда',490,'','','',''],['Дней с подходами',a.history.filter(t=>t.items.some(x=>x.done)).length,'','','',''],['Обновлено',today,'','','','']]
+ const stats=[['Движение','Ориентир','Лучший, кг','Осталось','База, кг','Прогресс'],...ex.slice(0,3).map(([name,,,,goal],i)=>[name,goal,a.best[i],Math.max(0,goal-a.best[i]),a.base[i],a.best[i]/goal]),['Цель I разряда',490,'','','',''],['Дней с подходами',a.history.filter(t=>t.items.some(x=>x.done)||t.run?.actual?.km>0).length,'','','',''],['Обновлено',today,'','','','']]
 
  function put(title,r,c,grid){
  const sheet=meta.sheets.find(s=>s.properties.title===title).properties
@@ -771,7 +858,7 @@ function technique(id){
  <a href="${url}" target="_blank" rel="noopener noreferrer" class="demo">Посмотреть движение ↗</a></details>`
 }
 const plans=[...groups,[1,5,3,12],[0,10,7,4],[12,13,6],[]],labels=[...titles,'Верх тела','Ноги и корпус','Руки и спина','С чистого листа']
-const hasFacts=d=>Object.entries(d||{}).some(([k,a])=>/^\d+$/.test(k)&&Array.isArray(a)&&a.some(s=>s&&(s.k!=null||s.r!=null)))
+const hasFacts=d=>recorded18(d?.run)||Object.entries(d||{}).some(([k,a])=>/^\d+$/.test(k)&&Array.isArray(a)&&a.some(s=>s&&(s.k!=null||s.r!=null)))
 const planner=$('#planner')
 planner.addEventListener('cancel',e=>{if($('#leave14')&&draft14?.dirty&&!confirm('Закрыть без сохранения?'))e.preventDefault()})
 function choosePlan(){
@@ -790,7 +877,7 @@ function applyPlan(i){
  if(!from||!$('#copyDate').validity.valid||from===date)return alert('Выбери другую дату с тренировкой.')
  const t=build(data,from).history.at(-1)
  if(t?.d!==from||!t.items.length)return alert('Нет тренировки на выбранную дату.')
- day={group:t.g,order:t.items.map(x=>x.id),plan:{}}
+ day={group:t.g,order:t.items.map(x=>x.id),plan:{},run:t.run?{plan:structuredClone(t.run.plan)}:undefined}
  for(let {id,name,n,kg,reps,sec,note,targets,custom,gain,held} of t.items){day.plan[id]={catalog:!custom,name,n,kg,reps,sec,note,targets:structuredClone(targets)};day['inc'+id]=gain;day['h'+id]=held}
  }
  if(data[date]&&!data[date].configOnly&&!confirm('Заменить текущий план на '+fmt(date)+'?'))return
@@ -930,7 +1017,7 @@ function workout(){
  let t=history.at(-1),day=data[date]||{},head='<div id="date" class="row"><button id="prev" aria-label="Назад">←</button><button id="now">'+(date===today()?'Сегодня · ':'')+fmt(date)+'</button><button id="next" aria-label="Вперёд">→</button></div>'
  if(date>=first)head+='<button class="full" id="planDay">План на день · варианты и копирование</button><button class="full" id="editSplit">Редактор тренировок · А Б С</button><p id="receipt"></p>'
  if(!t||t.d!==date)return head+(date>=first?'<button class="full active" id="newExercise">＋ Своё упражнение</button>':'')+'<section><h1>Восстановление</h1><p>День без обязательной нагрузки.</p>'+(date>=first?titles.map((v,i)=>'<button class="full" data-add="'+i+'">Добавить · '+v+'</button>').join(''):'Старт 22 декабря 2026')+'</section>'
- return head+'<section class="hero"><small>НЕДЕЛЯ '+t.w+'　/　'+(day.order&&!day.fromTemplate?'Свой план':'АБС'[t.g]+(t.g===2?' • по желанию':''))+(t.easy?' • разгрузка':'')+'</small><h1>'+(day.order&&!day.fromTemplate?'Моя тренировка':titles[t.g])+'</h1><p>'+t.items.length+' упр. · разминка 5–8 мин</p><div id="progress">'+progress(t)+'</div><small>Веса примерные. На тренажёре начни с лёгкой настройки. Вспомогательные упражнения можно сократить. Оставляй 2–3 повтора в запасе. При боли остановись.</small>'+allHold15(t.items)+'</section><button class="full active" id="newExercise">＋ Добавить упражнение</button>'+removed(day)+t.items.map(x=>{
+ return head+'<section class="hero"><small>НЕДЕЛЯ '+t.w+'　/　'+(day.order&&!day.fromTemplate?'Свой план':'АБС'[t.g]+(t.g===2?' • по желанию':''))+(t.easy?' • разгрузка':'')+'</small><h1>'+(day.order&&!day.fromTemplate?'Моя тренировка':titles[t.g])+'</h1><p>'+t.items.length+' упр.'+(t.run?' + дорожка':'')+' · разминка 5–8 мин</p><div id="progress">'+progress(t)+'</div><small>Веса примерные. На тренажёре начни с лёгкой настройки. Вспомогательные упражнения можно сократить. Оставляй 2–3 повтора в запасе. При боли остановись.</small>'+allHold15(t.items)+'</section><button class="full active" id="newExercise">＋ Добавить упражнение</button>'+removed(day)+t.items.map(x=>{
  let {id,name,n,kg,reps,sets,goal,step}=x
  name=esc(name)
  return '<section class="card" id="card'+id+'"><div class="row"><h2>'+name+'</h2><strong>'+ (x.mixed?'Подходы · '+n:n+' × '+reps+(x.sec?' с':id===7?' / ногу':'')+(step?' · '+kg+' кг':''))+'</strong></div><button class="edit" data-edit="'+id+'">Изменить / убрать</button>'+(x.note?'<p>'+esc(x.note)+'</p>':'')+
@@ -938,7 +1025,7 @@ function workout(){
  (step?'<small id="range15-'+id+'">'+range15(x)+'</small>':'')+(x.custom?'':technique(id))+restLine(id)+lastPerformance(previous.get(exerciseKey(x)))+'<div class="set muted"><span>№</span><span>'+(step?'Вес, кг':'Свой вес')+'</span><span>'+(x.sec?'Секунды':'Повторы')+'</span><span>План</span></div>'+
  sets.map((s,i)=>'<small class="planLine">План '+(i+1)+' · '+(step?x.targets[i].kg+' кг × ':'')+x.targets[i].reps+(x.sec?' с':id===7?' на ногу':' повт.')+'</small><div class="set"><span>'+(i+1)+'</span>'+['k','r'].map(f=>'<input type="number" aria-label="'+name+' '+(i+1)+(f==='k'?' вес':' повторения')+'" min="'+(f==='k'?0.1:0)+'" max="999" step="'+(f==='k'?'0.01':'1')+'" inputmode="'+(f==='k'?'decimal':'numeric')+'" data-set="'+id+','+i+','+f+'" placeholder="'+(f==='k'?x.targets[i].kg||'—':x.targets[i].reps)+'" value="'+(s[f]??'')+'" '+(!step&&f==='k'?'disabled':'')+'>').join('')+'<button aria-label="По плану" data-fill="'+id+','+i+'" class="'+(num(s.r)&&(!step||s.k>0)?'ok':'')+'">✓</button></div>').join('')+
  (step?'<label><input type="checkbox" data-hard="'+id+'" '+(x.held?'checked':'')+'> Не повышать вес · шаг '+kgText(x.gain)+' кг</label>':'')+'<small id="tip'+id+'">'+advice(x)+'</small></section>'
- }).join('')+'<button id="finishSync" class="full">Синхронизация с Google</button><button class="full active" id="forward">Следующее занятие →</button>'
+ }).join('')+treadmill18(t,history)+'<button id="finishSync" class="full">Синхронизация с Google</button><button class="full active" id="forward">Следующее занятие →</button>'
 }
 let savedPeriod=''
 function spanFor(d,mode){
@@ -987,7 +1074,7 @@ function editSplit(g,day,mode='all'){
  <h2 id="name14"></h2>
  <label>Применить<select id="period14"><option value="day">Один день</option><option value="week">Неделя · пн – вс</option><option value="month">Месяц</option><option value="all">С даты и дальше</option></select></label>
  <label>Дата<input id="date14" type="date" min="${first}" max="2099-12-31" required value="${day}"></label>
- <p id="span14"></p><label class="hold15" id="switch15"><input type="checkbox" id="all15"> Не повышать вес у всех</label><small>Прибавка к фактическому весу каждого подхода на следующей тренировке. Для гантелей — на одну гантель. Ноль отключает прибавку.</small><div id="list14"></div>
+ <p id="span14"></p>${g===2?'<div class="track18" id="runEditor18"></div>':''}<label class="hold15" id="switch15"><input type="checkbox" id="all15"> Не повышать вес у всех</label><small>Прибавка к фактическому весу каждого подхода на следующей тренировке. Для гантелей — на одну гантель. Ноль отключает прибавку.</small><div id="list14"></div>
  <label>Добавить упражнение<select id="choice14"></select></label>
  <div id="custom14" hidden><label>Название<input id="move14" maxlength="64" required></label>
  <label>Единицы<select id="unit14"><option value="r">Повторения</option><option value="s">Секунды</option></select></label>
@@ -999,8 +1086,8 @@ function editSplit(g,day,mode='all'){
  $('#period14').value=mode
  $('#choice14').onchange=()=>$('#custom14').hidden=$('#choice14').value!=='new'
  $('#unit14').onchange=()=>$('#countLabel14 span').textContent=$('#unit14').value==='s'?'Секунды':'Повторы'
- $('#period14').onchange=$('#date14').onchange=()=>{if(!draft14.dirty&&$('#date14').validity.valid){draft14.items=draftItems14(draft14.g,$('#date14').value,$('#period14').value);draw14()}else info14()}
- draw14()
+ $('#period14').onchange=$('#date14').onchange=()=>{if(!draft14.dirty&&$('#date14').validity.valid){draft14.items=draftItems14(draft14.g,$('#date14').value,$('#period14').value);runBuilder18();draw14()}else info14()}
+ runBuilder18();draw14()
  open17(planner)
 }
 function info14(){
@@ -1050,16 +1137,18 @@ function save14(){
  for(const el of document.querySelectorAll('[data-gain16]'))if(!el.reportValidity())return
  if(!$('#date14').reportValidity()||!validSplit(items))return
  const [a,z]=spanFor(d,mode)
+ const runPlan=g===2?template18():undefined
+ if(g===2&&!runPlan)return
  let item
  if(mode==='day'){
  if(hasFacts(data[d]))return alert('Эта тренировка уже начата.')
  if(groupFor(d)!==g&&!confirm('Назначить тренировку '+'АБС'[g]+' на '+fmt(d)+' вместо текущего плана?'))return
  item={...calendarFields(data[d]),...fromSplit(g,items)}
- retainPlan14(item,data[d])
+ retainPlan14(item,data[d]);if(g===2)item.run={plan:runPlan}
  }else{
  item=structuredClone(data[a]||{group:0,configOnly:true})
  const ts=Math.max(Date.now(),...splitRules(data)[g].map(r=>r.ts+1))
- item.splits=[...(item.splits||[]).filter(r=>r.g!==g||r.mode!==mode),{g,mode,ts,items:structuredClone(items)}]
+ item.splits=[...(item.splits||[]).filter(r=>r.g!==g||r.mode!==mode),{g,mode,ts,runPlan,items:structuredClone(items)}]
  }
  item.ts=Math.max(Date.now(),(data[a]?.ts||0)+1)
  validate(item)
@@ -1155,7 +1244,7 @@ function resources(){
  <a class="movesBook full" href="./Iron-Log-Exercises.pdf?v=13" target="_blank" rel="noopener noreferrer">Техника упражнений · PDF</a>
  <details><summary>Как поменять состав А, Б или С</summary><p>Открой «Редактор тренировок» в журнале или календаре. Выбери букву, дату и срок. Стрелки меняют порядок, × убирает движение. Внизу списка можно добавить упражнение или создать своё.</p><p>На один день можно назначить выбранную тренировку даже вместо отдыха. Для недели, месяца и последующих занятий меняется только выбранная буква. При пересечении периодов действует последняя правка. Индивидуальные планы и дни с результатами сохраняются.</p></details>
  <details><summary>План и отдых между подходами</summary><p>Выбери дату в календаре и нажми «План на день». Собери тренировку с нуля или скопируй другую. В «Изменить / убрать» задай вес и повторы для каждого подхода. Кнопка ✓ дополнит пустые поля по плану и запустит отдых. При ручном вводе нажми «▶ Отдых». Длительность можно выбрать рядом.</p></details>
- <details><summary>Как читать «Журнал»</summary>
+ <details><summary>Бег на дорожке</summary><p>Открой С в редакторе и укажи скорость, наклон и расстояние. В конце лёгкого дня введи факт с дорожки. В таблице каждая величина занимает отдельную строку. В F смотри план, в H — факт, в L — единицы измерения.</p></details><details><summary>Как читать «Журнал»</summary>
  <p>Одна строка соответствует одному подходу. Найди дату, упражнение и номер подхода в <strong>A–D</strong>. Записывай результаты в приложении. При сохранении оно заново формирует лист.</p>
  <p><strong>E и F · план</strong><br>Вес и повторы или секунды на подход. На тренировке ориентируйся на эти цифры и карточку упражнения.</p>
  <p><strong>G и H · факт</strong><br>Вес и повторы, которые ты ввёл. Для планки смотри секунды. В L указаны единицы.</p>
@@ -1224,7 +1313,7 @@ function trends(a){
 }
 function control(){
  let a=build(data,today())
- return rankCard(a)+allStats(a)+trends(a)+resources()+
+ return rankCard(a)+totals18(a)+allStats(a)+trends(a)+resources()+
  '<section><h2>Как меняется план</h2><p>Здесь показан наибольший поднятый вес с повтором. После первого занятия каждый подход берёт фактический вес соответствующей строки плюс выбранный шаг. Например, при шаге 2,5 кг подходы с 20 и 25 кг станут 22,5 и 27,5 кг. «Не повышать вес» оставляет фактические веса. Новая ручная настройка приоритетна. Для пропущенного подхода остаётся план. Это подсказка, а не обязательный вес. Для малых весов, гантелей и лёгких дней отключи прибавку или выбери меньший шаг вручную.</p><p>Нулём отметь несделанные повторы. Пустое занятие пропускается.</p></section><section><h2>Облачный журнал</h2><button class="full active" id="syncSettings">Синхронизация и быстрый вход</button><button class="full" id="'+(trusted?'forget':'trust')+'">'+(trusted?'Забыть устройство':'Запомнить на этом устройстве')+'</button><p>Локальную копию видит любой, кто откроет этот браузер.<br>Вес и повторы сохраняются автоматически. Дождись отметки «Google · сохранено» перед выходом.</p><button class="full" id="backup">Скачать копию JSON</button><details><summary>Перенести прежние записи</summary><p>Выбери JSON из прежней версии. Уже заполненные даты останутся без изменений.</p><input type="file" id="import" accept=".json"></details><details><summary>Адреса приложения и таблицы</summary><div style="font:19px/1.6 Consolas,monospace;overflow-wrap:anywhere">'+location.origin+location.pathname+'#'+book+'<br><br>'+link()+'</div></details></section>'
 }
 document.onchange=async e=>{
@@ -1234,7 +1323,7 @@ document.onchange=async e=>{
  if(!old||Array.isArray(old)||typeof old!=='object')throw Error('format')
  for(let [d,x] of Object.entries(old)){
  if(!/^20\d\d-\d\d-\d\d$/.test(d)||data[d]||![0,1,2].includes(x.group))continue
- let day={group:x.group,ts:Date.now(),version:x.version,auto16:!!x.auto16,auto15:!!x.auto15,fromTemplate:!!x.fromTemplate,...calendarFields(x),rest:!!x.rest,configOnly:!!x.configOnly}
+ let day={group:x.group,ts:Date.now(),version:x.version,run:x.run,auto16:!!x.auto16,auto15:!!x.auto15,fromTemplate:!!x.fromTemplate,...calendarFields(x),rest:!!x.rest,configOnly:!!x.configOnly}
  if(x.plan||x.order){validate(x);day.plan=x.plan;day.order=x.order;day.removed=Array.isArray(x.removed)?x.removed.filter(Number.isSafeInteger):[]}
  for(let i of new Set([...ids(day),...(day.removed||[])])){
  if(Array.isArray(x[i]))day[i]=x[i].slice(0,12).map(s=>({k:num(s?.k)?s.k:null,r:num(s?.r)?s.r:null}))
@@ -1255,6 +1344,7 @@ function render(){
 function touch(){
  const day=baseDay(date)
  if(!hasFacts(day)){day.auto15=true;day.auto16=true}
+ if(day.group===2&&!day.run)day.run={plan:structuredClone(plan18(date))}
  return data[date]=day
 }
 function update(id){
@@ -1266,6 +1356,7 @@ function update(id){
 }
 document.oninput=e=>{
  let a=e.target,{hard,set}=a.dataset
+ if(a.dataset.run18||a.dataset.unit18)return saveRun18(a)
  if(a.dataset.gain16!=null){
  const pos=+a.dataset.gain16,x=draft14.items[pos],obj=typeof x==='number'?{idx:x,name:ex[x][0]}:x
  a.setCustomValidity('')
@@ -1318,6 +1409,7 @@ document.onclick=e=>{
  case 'restDay':if(!hasFacts(data[date])&&(!data[date]||data[date].configOnly||confirm('Заменить план на эту дату отдыхом?'))){planner.close();commitDay({group:0,rest:true,order:[]})}return
  case 'planDay':return choosePlan()
  case 'appendOne':planner.close();return editor(null)
+ case 'planned18':return saveRun18()
  case 'jump17':return reveal17($('#choice14'),'center')
  case 'closeEdit17':return dlg.close()
  case 'cancelWeek17':

@@ -2,7 +2,7 @@
 <style>
 #installBox{margin:10px 0}#installBox button{font-size:14px;color:var(--lime);padding:4px 10px;min-height:38px}#offlineReady{display:block;margin-top:4px}#installHelp summary{min-height:32px;font-size:13px}
 @media(display-mode:standalone){#installApp{display:none}}
-.periodBtns button{flex:1;font-size:14px}#receipt{color:var(--lime)}#weekGrid label{display:flex;gap:12px;margin:4px 0;font-size:16px}#weekGrid select{margin:0;flex:1}
+.periodBtns button{flex:1;font-size:14px}#receipt{color:var(--lime)}#planner #leave14{flex:0 0 46px}#planner #letters14{position:static}.moveRow{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,40px);gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid #394957}.moveRow span{font-size:14px;overflow-wrap:anywhere}.moveRow button{padding:0;font-size:19px;min-height:44px}.moveRow button:last-child{color:#ffb8a7;background:#392e33}.bottom14{position:sticky;bottom:-18px;background:#1b232d;padding:5px 0 15px}#letters14{margin:10px 0}#letters14 button{font-size:18px}#list14{scroll-margin-bottom:80px}#editSplit{color:var(--lime)}#weekGrid label{display:flex;gap:12px;margin:4px 0;font-size:16px}#weekGrid select{margin:0;flex:1}
 .formGuide{margin:8px 0 12px;border-block:1px solid #394958}
 .formGuide summary{font-weight:650;font-size:15px;color:var(--lime);padding:10px 0;flex-wrap:wrap}
 .formGuide summary small{margin-left:auto;font-size:13px;font-weight:400}
@@ -117,10 +117,60 @@ function groupFor(d,db=data,keys){
  if(d<first)return -1
  return routineFor(d,db,keys)[weekday(d)]
 }
+function splitRules(db){
+ const out=[[],[],[]]
+ for(const d in db)for(const r of db[d].splits||[]){
+ const end=spanFor(d,r.mode)[1]
+ out[r.g].push({start:d,end,...r})
+ }
+ for(const a of out)a.sort((a,b)=>b.ts-a.ts)
+ return out
+}
+function splitFor(g,d,index=splitRules(data)){
+ return index[g]?.find(r=>r.start<=d&&d<=r.end)?.items??groups[g]
+}
+function validSplit(items){
+ if(!Array.isArray(items)||!items.length||items.length>32)return false
+ const seen=new Set()
+ for(const x of items){
+ if(Number.isInteger(x)){if(x<0||x>=ex.length)return false}
+ else if(!x||typeof x.name!=='string'||!x.name.trim()||x.name.length>64||!Number.isInteger(x.n)||x.n<1||x.n>12||!Number.isInteger(x.reps)||x.reps<1||x.reps>999||!num(x.kg)||x.kg<0||x.kg>999||typeof x.sec!=='boolean')return false
+ const k=splitKey(x)
+ if(seen.has(k))return false
+ seen.add(k)
+ }
+ return true
+}
+function splitName(x){return typeof x==='number'?ex[x][0]:x.name}
+function splitKey(x){return splitName(x).trim().toLowerCase().replace(/\s+/g,' ')}
+function fromSplit(g,items){
+ let next=ex.length
+ const item={group:g,version:12,order:[],plan:{},fromTemplate:true}
+ for(const x of items){
+ if(typeof x==='number')item.order.push(x)
+ else{
+ const {name,n,kg,reps,sec}=x
+ item.plan[next]={name,n,kg,reps,sec}
+ item.order.push(next++)
+ }
+ }
+ return item
+}
+function effectiveDay(db,d,g,index){
+ const old=db[d]
+ if(old&&!old.configOnly&&(old.rest||old.order||old.plan||old.version!==12||hasFacts(old)))return old
+ const items=splitFor(g,d,index)
+ if(!items||items===groups[g])return old
+ return {...calendarFields(old),...fromSplit(g,items)}
+}
 function baseDay(d){
+ const g=groupFor(d)
+ if(g>=0){
+ const resolved=effectiveDay(data,d,g,splitRules(data))
+ if(resolved&&!resolved.configOnly)return resolved
+ }
  const old=data[d]
  if(old&&!old.configOnly&&!old.rest)return old
- const g=groupFor(d)
  return {group:Math.max(0,g),version:12,...(g<0?{order:[]}:{}),...calendarFields(old)}
 }
 const customId=(id,o)=>id>=ex.length||id>=14&&!!o&&!o.catalog
@@ -130,11 +180,12 @@ function schedule(d){let n=(Date.parse(d)-Date.parse(first))/86400000,w=Math.flo
 const num=v=>typeof v==='number'&&Number.isFinite(v)
 function build(data,end){
 let base=ex.map(e=>e[1]),win=base.map(()=>false),best=base.map(()=>0),history=[],count=0
-const keys=rulesFor(data)
+const keys=rulesFor(data),splits=splitRules(data)
 for(let d=first;d<=end;d=plus(d,1)){
  let {g,w,easy}=schedule(d),day=data[d]||{};g=groupFor(d,data,keys);if(g<0)continue
+ day=effectiveDay(data,d,g,splits)||day
  if(g===2&&(day.version===12||day.configOnly||!data[d]))easy=true
- let items=(day.configOnly||!data[d]?groups[g]:ids(day)).map(id=>{
+ let items=(day.configOnly||!data[d]&&!day.order?groups[g]:ids(day)).map(id=>{
  const o=day.plan?.[id],custom=customId(id,o)
  let [name,start,reps,step,goal,hint]=custom?[o.name,0,o.reps,o.kg?1:0,0,'']:ex[id],n=(id<2&&w>2?3:2)-(easy?1:0),kg=easy&&step?Math.max(step,Math.floor(base[id]*.9/step)*step):base[id]
  if(!custom&&(id>=14||[3,5,6,7,13].includes(id)||g===2)&&(day.version===12||day.configOnly||!data[d]))n=1
@@ -167,6 +218,7 @@ const stat=t=>$('#status').textContent=t
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 function ids(day){return day.order??(day.version===12?groups:legacy)[day.group]}
 function validate(x){
+ if(x.splits!==undefined&&(!Array.isArray(x.splits)||x.splits.length>9||x.splits.some(r=>!r||![0,1,2].includes(r.g)||!['all','month','week'].includes(r.mode)||!num(r.ts)||!validSplit(r.items))))throw Error('format')
  if(x.ranges&&Object.entries(x.ranges).some(([m,r])=>!['week','month','all'].includes(m)||!num(r?.ts)||!Array.isArray(r.days)||r.days.length!==7||r.days.some(v=>![-1,0,1,2].includes(v))))throw Error('format')
  if(x.routine&&!validRule(x.routine)||x.weekOnly&&!validRule(x.weekOnly))throw Error('format')
  if(![0,1,2].includes(x.group)||!num(x.ts))throw Error('format')
@@ -394,7 +446,7 @@ function requestsFor(data,today,previous){
  const oldCount=1+build(previous,oldEnd).history.reduce((n,t)=>n+t.items.reduce((k,x)=>k+x.n,0),0)
  const dates=Object.keys(data).sort(),requests=[]
  let a=build(data,today),rows=[['Дата','День','Движение','Подход','План кг','План повт./с','Факт кг','Факт','Решение','База кг','Ориентир','Ед.']]
- for(let t of build(data,plus(dates.concat(today).sort().pop(),28)).history.sort((a,b)=>(a.d>today)-(b.d>today)||(a.d>today?a.d.localeCompare(b.d):b.d.localeCompare(a.d))))for(let x of t.items)x.sets.forEach((s,i)=>rows.push([t.d,data[t.d]?.order?'Свой':'АБС'[t.g],x.name,i+1,x.targets[i].kg||'',x.targets[i].reps,s.k??'',s.r??'',x.action,x.next||'',x.goal||'',x.sec?'сек':'повт']))
+ for(let t of build(data,plus(dates.concat(today).sort().pop(),28)).history.sort((a,b)=>(a.d>today)-(b.d>today)||(a.d>today?a.d.localeCompare(b.d):b.d.localeCompare(a.d))))for(let x of t.items)x.sets.forEach((s,i)=>rows.push([t.d,data[t.d]?.order&&!data[t.d]?.fromTemplate?'Свой':'АБС'[t.g],x.name,i+1,x.targets[i].kg||'',x.targets[i].reps,s.k??'',s.r??'',x.action,x.next||'',x.goal||'',x.sec?'сек':'повт']))
 
  const stats=[['Движение','Ориентир','Лучший, кг','Осталось','База, кг','Прогресс'],...ex.slice(0,3).map(([name,,,,goal],i)=>[name,goal,a.best[i],Math.max(0,goal-a.best[i]),a.base[i],a.best[i]/goal]),['Цель I разряда',490,'','','',''],['Дней с подходами',a.history.filter(t=>t.items.some(x=>x.done)).length,'','','',''],['Обновлено',today,'','','','']]
 
@@ -565,15 +617,16 @@ const plans=[...groups,[1,5,3,12],[0,10,7,4],[12,13,6],[]],labels=[...titles,'В
 const hasFacts=d=>Object.entries(d||{}).some(([k,a])=>/^\d+$/.test(k)&&Array.isArray(a)&&a.some(s=>s&&(s.k!=null||s.r!=null)))
 const planner=$('#planner')
 function choosePlan(){
- const used=hasFacts(data[date])
+ const used=hasFacts(data[date]),sizes=plans.map((p,i)=>i<3?splitFor(i,date).length:p.length)
  planner.innerHTML='<small>'+fmt(date)+'</small><h2>План на день</h2><p>'+(used?'Здесь уже есть результаты. Добавляй упражнения или меняй подходы в журнале. Замена всего дня отключена.':'Выбери вариант и настрой подходы в журнале. При копировании переносятся только план и заметки.')+'</p>'+
- (used?'<button class="full active" id="appendOne">＋ Добавить упражнение</button>':(data[date]&&!data[date].configOnly?'<button class="full" id="resetDay">Вернуть день по расписанию</button>':'')+'<button class="full" id="restDay">Отдых на эту дату</button>'+labels.map((v,i)=>'<button class="full" data-template="'+i+'">'+v+(plans[i].length?' · '+plans[i].length+' упр.':'')+'</button>').join('')+
+ (used?'<button class="full active" id="appendOne">＋ Добавить упражнение</button>':(data[date]&&!data[date].configOnly?'<button class="full" id="resetDay">Вернуть день по расписанию</button>':'')+'<button class="full" id="restDay">Отдых на эту дату</button>'+labels.map((v,i)=>'<button class="full" data-template="'+i+'">'+v+(sizes[i]?' · '+sizes[i]+' упр.':'')+'</button>').join('')+
  '<label>Скопировать план с даты<input type="date" id="copyDate" min="'+first+'" max="2099-12-31" value="'+(Object.keys(data).filter(d=>d<date).sort().pop()||first)+'"></label><button class="full active" id="copyPlan">Скопировать на '+fmt(date)+'</button>')+'<button class="full" id="closePlan">Закрыть</button>'
  planner.showModal()
 }
 function applyPlan(i){
  if(hasFacts(data[date]))return
  let day={group:i<3?i:Math.max(groupFor(date),0),version:12,order:plans[i]?.slice()}
+ if(i>=0&&i<3)day={group:i,version:12}
  if(i===-1){
  const from=$('#copyDate').value
  if(!from||!$('#copyDate').validity.valid||from===date)return alert('Выбери другую дату с тренировкой.')
@@ -584,7 +637,7 @@ function applyPlan(i){
  }
  if(data[date]&&!data[date].configOnly&&!confirm('Заменить текущий план на '+fmt(date)+'?'))return
  planner.close();commitDay(day)
- if(!day.order.length)editor(null)
+ if(day.order?.length===0)editor(null)
 }
 let deadline=0,left=0
 const clockText=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
@@ -707,9 +760,9 @@ function lastPerformance(prev){
 function workout(){
  const history=build(data,date).history,previous=priorResults(history)
  let t=history.at(-1),day=data[date]||{},head='<div id="date" class="row"><button id="prev" aria-label="Назад">←</button><button id="now">'+(date===today()?'Сегодня · ':'')+fmt(date)+'</button><button id="next" aria-label="Вперёд">→</button></div>'
- if(date>=first)head+='<button class="full" id="planDay">План на день · варианты и копирование</button>'
+ if(date>=first)head+='<button class="full" id="planDay">План на день · варианты и копирование</button><button class="full" id="editSplit">Редактор тренировок · А Б С</button><p id="receipt"></p>'
  if(!t||t.d!==date)return head+(date>=first?'<button class="full active" id="newExercise">＋ Своё упражнение</button>':'')+'<section><h1>Восстановление</h1><p>День без обязательной нагрузки.</p>'+(date>=first?titles.map((v,i)=>'<button class="full" data-add="'+i+'">Добавить · '+v+'</button>').join(''):'Старт 22 декабря 2026')+'</section>'
- return head+'<section class="hero"><small>НЕДЕЛЯ '+t.w+'　/　'+(day.order?'Свой план':'АБС'[t.g]+(t.g===2?' • по желанию':''))+(t.easy?' • разгрузка':'')+'</small><h1>'+(day.order?'Моя тренировка':titles[t.g])+'</h1><p>'+t.items.length+' упр. · разминка 5–8 мин</p><div id="progress">'+progress(t)+'</div><small>Веса примерные. На тренажёре начни с лёгкой настройки. Вспомогательные упражнения можно сократить. Оставляй 2–3 повтора в запасе. При боли остановись.</small></section><button class="full active" id="newExercise">＋ Добавить упражнение</button>'+removed(day)+t.items.map(x=>{
+ return head+'<section class="hero"><small>НЕДЕЛЯ '+t.w+'　/　'+(day.order&&!day.fromTemplate?'Свой план':'АБС'[t.g]+(t.g===2?' • по желанию':''))+(t.easy?' • разгрузка':'')+'</small><h1>'+(day.order&&!day.fromTemplate?'Моя тренировка':titles[t.g])+'</h1><p>'+t.items.length+' упр. · разминка 5–8 мин</p><div id="progress">'+progress(t)+'</div><small>Веса примерные. На тренажёре начни с лёгкой настройки. Вспомогательные упражнения можно сократить. Оставляй 2–3 повтора в запасе. При боли остановись.</small></section><button class="full active" id="newExercise">＋ Добавить упражнение</button>'+removed(day)+t.items.map(x=>{
  let {id,name,n,kg,reps,sets,goal,step}=x
  name=esc(name)
  return '<section class="card" id="card'+id+'"><div class="row"><h2>'+name+'</h2><strong>'+ (x.mixed?'Подходы · '+n:n+' × '+reps+(x.sec?' с':id===7?' / ногу':'')+(step?' · '+kg+' кг':''))+'</strong></div><button class="edit" data-edit="'+id+'">Изменить / убрать</button>'+(x.note?'<p>'+esc(x.note)+'</p>':'')+
@@ -724,10 +777,122 @@ function spanFor(d,mode){
  const begin=mode==='week'?plus(d,-weekday(d)):mode==='month'?d.slice(0,7)+'-01':d
  return [begin,mode==='week'?plus(begin,6):mode==='month'?plus(plus(begin,32).slice(0,7)+'-01',-1):mode==='all'?'2099-12-31':d]
 }
+function draftItems14(g,d,mode){
+ const day=data[d]
+ if(mode==='day'&&day?.order&&day.group===g&&!day.rest&&!day.configOnly){
+ return day.order.map(i=>{
+ const o=day.plan?.[i]
+ if(!customId(i,o))return i
+ const {name,n,kg,reps,sec}=o
+ return {name,n,kg,reps,sec:!!sec}
+ })
+ }
+ return structuredClone(splitFor(g,d))
+}
+function retainPlan14(item,day){
+ if(!day?.plan||day.rest||item.group!==day.group)return
+ for(const i of item.order){
+ const old=ids(day).find(id=>{
+ const o=day.plan[id]
+ if(!o)return false
+ if(!customId(id,o))return i===id
+ return i>=ex.length&&splitKey(item.plan[i])===splitKey(o)&&!!o.sec===item.plan[i].sec&&!!o.kg===!!item.plan[i].kg
+ })
+ if(old!=null)item.plan[i]=structuredClone(day.plan[old])
+ }
+}
+let draft14,library14
+function editSplit(g,day,mode='all'){
+ draft14={g,items:draftItems14(g,day,mode),dirty:false}
+ library14=[]
+ const seen=new Set(ex.map((_,i)=>splitKey(i)))
+ function remember(x){
+ if(!x||!x.name)return
+ const v={name:x.name,n:x.n,kg:x.kg,reps:x.reps,sec:!!x.sec}
+ if(validSplit([v])&&!seen.has(splitKey(v))){library14.push(v);seen.add(splitKey(v))}
+ }
+ for(const k of Object.keys(data).sort().reverse()){
+ for(const o of Object.values(data[k].plan||{}))remember(o)
+ for(const r of data[k].splits||[])for(const x of r.items)if(typeof x==='object')remember(x)
+ }
+ planner.innerHTML=`<div class="row"><small>СОСТАВ ТРЕНИРОВКИ</small><button id="leave14" aria-label="Закрыть">×</button></div>
+ <div class="row periodBtns" id="letters14">${titles.map((v,i)=>'<button data-letter="'+i+'">'+'АБС'[i]+'</button>').join('')}</div>
+ <h2 id="name14"></h2>
+ <label>Применить<select id="period14"><option value="day">Один день</option><option value="week">Неделя · пн – вс</option><option value="month">Месяц</option><option value="all">С даты и дальше</option></select></label>
+ <label>Дата<input id="date14" type="date" min="${first}" max="2099-12-31" required value="${day}"></label>
+ <p id="span14"></p><div id="list14"></div>
+ <label>Добавить упражнение<select id="choice14"></select></label>
+ <div id="custom14" hidden><label>Название<input id="move14" maxlength="64" required></label>
+ <label>Единицы<select id="unit14"><option value="r">Повторения</option><option value="s">Секунды</option></select></label>
+ <div class="row"><label>Подходы<input type="number" id="sets14" min="1" max="12" value="2" required></label><label>Кг<input type="number" id="kg14" min="0" max="999" step=".01" value="0" required></label><label id="countLabel14"><span>Повторы</span><input type="number" id="rep14" min="1" max="999" value="10" required></label></div><small>Без отягощения укажи 0 кг.</small></div>
+ <button class="full" id="add14">＋ Добавить в список</button>
+ <button class="full edit" id="default14">Вернуть стандартный состав</button>
+ <p>Меняется порядок и состав. Веса для упражнений из каталога рассчитываются по журналу. После сохранения меняй подходы в карточке конкретного дня.</p>
+ <div class="bottom14"><button class="active full" id="save14">Сохранить</button></div>`
+ $('#period14').value=mode
+ $('#choice14').onchange=()=>$('#custom14').hidden=$('#choice14').value!=='new'
+ $('#unit14').onchange=()=>$('#countLabel14 span').textContent=$('#unit14').value==='s'?'Секунды':'Повторы'
+ $('#period14').onchange=$('#date14').onchange=()=>{if(!draft14.dirty&&$('#date14').validity.valid){draft14.items=draftItems14(draft14.g,$('#date14').value,$('#period14').value);draw14()}else info14()}
+ draw14()
+ if(!planner.open)planner.showModal()
+ planner.scrollTop=0
+}
+function info14(){
+ const d=$('#date14').value,m=$('#period14').value,g=draft14.g
+ const blocked=m==='day'&&hasFacts(data[d])
+ $('#save14').disabled=blocked||!draft14.items.length||!$('#date14').validity.valid
+ if(!$('#date14').validity.valid)return
+ const [a,z]=spanFor(d,m),letter='АБС'[g]
+ $('#span14').textContent=blocked?'На эту дату уже записаны подходы. Выбери другой день или период.':m==='day'?'Назначить '+letter+' на '+fmt(d):'Только '+letter+' · '+(m==='all'?'с '+fmt(d):fmt(a)+' — '+fmt(z))+'. Даты с результатами и отдельные планы сохранятся.'
+ $('#save14').textContent='Сохранить '+letter+' · '+draft14.items.length+' упр.'
+}
+function draw14(){
+ const {g,items}=draft14
+ for(const el of document.querySelectorAll('[data-letter]'))el.classList.toggle('active',+el.dataset.letter===g)
+ $('#name14').textContent=titles[g]
+ $('#list14').innerHTML=items.map((x,i)=>'<div class="moveRow"><span>'+(i+1)+'. '+esc(splitName(x))+'</span>'+['↑','↓','×'].map((mark,j)=>'<button data-shift="'+i+','+j+'" aria-label="'+['Вверх','Вниз','Убрать'][j]+' '+esc(splitName(x))+'" '+(j===0&&!i||j===1&&i===items.length-1?'disabled':'')+'>'+mark+'</button>').join('')+'</div>').join('')||'<p>Добавь хотя бы одно упражнение.</p>'
+ const names=new Set(items.map(splitKey))
+ $('#choice14').innerHTML=[...ex.map((_,i)=>i),...library14].map((x,i)=>names.has(splitKey(x))?'':'<option value="'+i+'">'+esc(splitName(x))+'</option>').join('')+'<option value="new">＋ Своё упражнение</option>'
+ $('#choice14').onchange();info14()
+}
+function add14(){
+ const val=$('#choice14').value
+ let x=+val
+ if(val==='new'){
+ for(const input of document.querySelectorAll('#custom14 input'))if(!input.reportValidity())return
+ x={name:$('#move14').value.trim(),n:+$('#sets14').value,kg:+$('#kg14').value,reps:+$('#rep14').value,sec:$('#unit14').value==='s'}
+ }else if(x>=ex.length)x=library14[x-ex.length]
+ if(!validSplit([...draft14.items,x]))return alert('Проверь название. До 32 упражнений без повторов.')
+ if(val==='new'){library14.push(x);$('#move14').value=''}
+ draft14.items.push(x);draft14.dirty=true;draw14()
+ $('#list14').lastElementChild.scrollIntoView({block:'center'})
+}
+function save14(){
+ const {g,items}=draft14,mode=$('#period14').value,d=$('#date14').value
+ if(!$('#date14').reportValidity()||!validSplit(items))return
+ const [a,z]=spanFor(d,mode)
+ let item
+ if(mode==='day'){
+ if(hasFacts(data[d]))return alert('Эта тренировка уже начата.')
+ if(groupFor(d)!==g&&!confirm('Назначить тренировку '+'АБС'[g]+' на '+fmt(d)+' вместо текущего плана?'))return
+ item={...calendarFields(data[d]),...fromSplit(g,items)}
+ retainPlan14(item,data[d])
+ }else{
+ item=structuredClone(data[a]||{group:0,configOnly:true})
+ const ts=Math.max(Date.now(),...splitRules(data)[g].map(r=>r.ts+1))
+ item.splits=[...(item.splits||[]).filter(r=>r.g!==g||r.mode!==mode),{g,mode,ts,items:structuredClone(items)}]
+ }
+ item.ts=Math.max(Date.now(),(data[a]?.ts||0)+1)
+ validate(item)
+ if(JSON.stringify(item).length>46000)return alert('Слишком много данных на эту дату. Сократи список или выбери другую дату начала.')
+ data[a]=item;pending.add(a);persist();report();send()
+ savedPeriod='Тренировка '+'АБС'[g]+' · '+(mode==='all'?'с '+fmt(a):mode==='day'?fmt(d):fmt(a)+' — '+fmt(z))
+ date=d;month=d.slice(0,7)+'-01';planner.close();render();scrollTo(0,0)
+}
 function editWeek(mode='week',from=date.startsWith(month.slice(0,7))?date:month){
  if(from<first)from=first
  planner.innerHTML=`<small>КАЛЕНДАРЬ</small><h2>Изменить план</h2>
- <button id="goWorkout" class="full">Открыть тренировку →</button>
+ <button id="goWorkout" class="full">Открыть тренировку →</button><button id="daySplit" class="full">Изменить состав тренировки</button>
  <label>Период<select id="range"><option value="day">День</option><option value="week">Неделя · пн – вс</option><option value="month">Месяц</option><option value="all">С даты и дальше</option></select></label>
  <label>Дата внутри периода<input id="startDay" type="date" min="${first}" max="2099-12-31" required value="${from}"></label>
  <p id="periodText"></p><div id="shortcuts" class="row">${[1,2,3].map(n=>'<button data-days="'+n+'">'+n+' раз'+(n>1?'а':'')+'</button>').join('')}</div>
@@ -798,17 +963,18 @@ function saveWeek(){
  savedPeriod=$('#periodText').textContent
  persist();report();render();send()
 }
-function calendarFields(x){return {routine:x?.routine,weekOnly:x?.weekOnly,ranges:x?.ranges}}
+function calendarFields(x){return {routine:x?.routine,weekOnly:x?.weekOnly,ranges:x?.ranges,splits:x?.splits}}
 function calendar(){
- let t=new Date(month+'T12:00'),d=month,s='<button id="editWeek" class="full active">Изменить расписание</button><div class="row periodBtns"><button data-scope="day">День</button><button data-scope="week">Неделя</button><button data-scope="month">Месяц</button></div><p id="receipt"></p><section><div class="row"><button id="back">←</button><h2>'+t.toLocaleDateString('ru',{month:'long',year:'numeric'})+'</h2><button id="ahead">→</button></div><p>Нажми дату, чтобы изменить день или открыть журнал.<br>Синий — план · зелёный — есть записи</p><div class="month">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>'<small>'+x+'</small>').join('')+'<i></i>'.repeat((t.getDay()+6)%7)
- while(d.slice(0,7)===month.slice(0,7)){let g=groupFor(d);s+='<button data-calendar="'+d+'" class="'+(hasFacts(data[d])?'logged':g>=0?'slot':'')+(d===date?' sel':'')+'">'+Number(d.slice(-2))+'<br>'+(data[d]?.rest?'–':data[d]?.order?'✎':'АБС'[g]||'')+'</button>';d=plus(d,1)}
- return s+'</div><p>✎ · свой план<br>А · ноги, грудь, трицепс<br>Б · спина, бицепс, плечи<br>С · лёгкая тренировка по желанию</p><button class="full" id="now">Сегодня</button></section><h2>Мои даты</h2>'+Object.keys(data).sort().reverse().map(d=>'<button class="full" data-day="'+d+'">'+fmt(d)+' · '+(data[d].rest?'Отдых':data[d].configOnly?'Расписание':data[d].order?'Свой план':titles[data[d].group])+'</button>').join('')
+ let t=new Date(month+'T12:00'),d=month,s='<button id="editWeek" class="full active">Изменить расписание</button><button id="editSplit" class="full">Редактор тренировок · А Б С</button><div class="row periodBtns"><button data-scope="day">День</button><button data-scope="week">Неделя</button><button data-scope="month">Месяц</button></div><p id="receipt"></p><section><div class="row"><button id="back">←</button><h2>'+t.toLocaleDateString('ru',{month:'long',year:'numeric'})+'</h2><button id="ahead">→</button></div><p>Нажми дату, чтобы изменить день или открыть журнал.<br>Синий — план · зелёный — есть записи</p><div class="month">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>'<small>'+x+'</small>').join('')+'<i></i>'.repeat((t.getDay()+6)%7)
+ while(d.slice(0,7)===month.slice(0,7)){let g=groupFor(d);s+='<button data-calendar="'+d+'" class="'+(hasFacts(data[d])?'logged':g>=0?'slot':'')+(d===date?' sel':'')+'">'+Number(d.slice(-2))+'<br>'+(data[d]?.rest?'–':data[d]?.order&&!data[d]?.fromTemplate?'✎':'АБС'[g]||'')+'</button>';d=plus(d,1)}
+ return s+'</div><p>✎ · свой план<br>А · ноги, грудь, трицепс<br>Б · спина, бицепс, плечи<br>С · лёгкая тренировка по желанию</p><button class="full" id="now">Сегодня</button></section><h2>Мои даты</h2>'+Object.keys(data).sort().reverse().map(d=>'<button class="full" data-day="'+d+'">'+fmt(d)+' · '+(data[d].rest?'Отдых':data[d].configOnly?'Расписание':data[d].order&&!data[d].fromTemplate?'Свой план':titles[data[d].group])+'</button>').join('')
 }
 function resources(){
  return `<section class="resources">
  <h2>Руководство и таблица</h2>
  <div class="actions"><a class="active" target="_blank" rel="noopener noreferrer" href="./Iron-Log-Mobile.pdf">Руководство PDF</a><a target="_blank" rel="noopener noreferrer" href="${link()}">Открыть Google Таблицы</a></div>
  <a class="movesBook full" href="./Iron-Log-Exercises.pdf?v=13" target="_blank" rel="noopener noreferrer">Техника упражнений · PDF</a>
+ <details><summary>Как поменять состав А, Б или С</summary><p>Открой «Редактор тренировок» в журнале или календаре. Выбери букву, дату и срок. Стрелки меняют порядок, × убирает движение. Внизу списка можно добавить упражнение или создать своё.</p><p>На один день можно назначить выбранную тренировку даже вместо отдыха. Для недели, месяца и последующих занятий меняется только выбранная буква. При пересечении периодов действует последняя правка. Индивидуальные планы и дни с результатами сохраняются.</p></details>
  <details><summary>План и отдых между подходами</summary><p>Выбери дату в календаре и нажми «План на день». Собери тренировку с нуля или скопируй другую. В «Изменить / убрать» задай вес и повторы для каждого подхода. Кнопка ✓ дополнит пустые поля по плану и запустит отдых. При ручном вводе нажми «▶ Отдых». Длительность можно выбрать рядом.</p></details>
  <details><summary>Как читать «Журнал»</summary>
  <p>Одна строка соответствует одному подходу. Найди дату, упражнение и номер подхода в <strong>A–D</strong>. Записывай результаты в приложении. При сохранении оно заново формирует лист.</p>
@@ -889,7 +1055,7 @@ document.onchange=async e=>{
  if(!old||Array.isArray(old)||typeof old!=='object')throw Error('format')
  for(let [d,x] of Object.entries(old)){
  if(!/^20\d\d-\d\d-\d\d$/.test(d)||data[d]||![0,1,2].includes(x.group))continue
- let day={group:x.group,ts:Date.now(),version:x.version,...calendarFields(x),rest:!!x.rest,configOnly:!!x.configOnly}
+ let day={group:x.group,ts:Date.now(),version:x.version,fromTemplate:!!x.fromTemplate,...calendarFields(x),rest:!!x.rest,configOnly:!!x.configOnly}
  if(x.plan||x.order){validate(x);day.plan=x.plan;day.order=x.order;day.removed=Array.isArray(x.removed)?x.removed.filter(Number.isSafeInteger):[]}
  for(let i of new Set([...ids(day),...(day.removed||[])])){
  if(Array.isArray(x[i]))day[i]=x[i].slice(0,12).map(s=>({k:num(s?.k)?s.k:null,r:num(s?.r)?s.r:null}))
@@ -923,6 +1089,20 @@ document.onclick=e=>{
  let b=e.target.closest('button');if(!b)return
  switch(b.id){
  case 'goWorkout':if($('#startDay').reportValidity()){planner.close();pick($('#startDay').value)}return
+ case 'editSplit':{
+ const d=tab===1&&!date.startsWith(month.slice(0,7))?month:date
+ const start=d<first?first:d
+ return editSplit(Math.max(0,groupFor(start)),start)
+ }
+ case 'daySplit':{
+ const d=$('#startDay').value
+ if($('#startDay').reportValidity())editSplit(Math.max(0,groupFor(d)),d,'day')
+ return
+ }
+ case 'leave14':if(!draft14.dirty||confirm('Закрыть без сохранения?'))planner.close();return
+ case 'save14':return save14()
+ case 'add14':return add14()
+ case 'default14':draft14.items=[...groups[draft14.g]];draft14.dirty=true;return draw14()
  case 'editWeek':return editWeek()
  case 'resetDay':if(!hasFacts(data[date])&&confirm('Вернуть дату к недельному расписанию?')){planner.close();commitDay({group:0,configOnly:true})}return
  case 'restDay':if(!hasFacts(data[date])&&(!data[date]||data[date].configOnly||confirm('Заменить план на эту дату отдыхом?'))){planner.close();commitDay({group:0,rest:true,order:[]})}return
@@ -933,6 +1113,20 @@ document.onclick=e=>{
  case 'stopRest':$('#restBar').hidden=true;return
  case 'pauseRest':tick();deadline=deadline?0:Date.now()+left*1000;return tick()
  case 'moreRest':tick();left+=30;if(deadline)deadline=Date.now()+left*1000;return tick()
+ }
+ if(b.dataset.letter!=null){
+ if(+b.dataset.letter!==draft14.g&&(!draft14.dirty||confirm('Переключить шаблон без сохранения изменений?')))editSplit(+b.dataset.letter,$('#date14').value||date,$('#period14').value)
+ return
+ }
+ if(b.dataset.shift){
+ const [i,action]=b.dataset.shift.split(',').map(Number),a=draft14.items
+ const h=b.getBoundingClientRect().top
+ if(action===2)a.splice(i,1)
+ else{const j=action?i+1:i-1;[a[i],a[j]]=[a[j],a[i]]}
+ draft14.dirty=true;draw14()
+ const row=$('#list14').children[action===2?Math.min(i,a.length-1):action?i+1:i-1]
+ if(row)planner.scrollTop+=row.querySelector('button').getBoundingClientRect().top-h
+ return
  }
  if(b.dataset.calendar)return editWeek('day',b.dataset.calendar)
  if(b.dataset.scope)return editWeek(b.dataset.scope)

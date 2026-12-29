@@ -32,8 +32,18 @@
 .resources .offline{display:inline-block;background:transparent;padding:10px 0;color:var(--lime);font-size:14px}
 
 *{box-sizing:border-box}body{margin:0 auto;background:#10151b;color:#f5f7fa;font:16px/1.45 system-ui,sans-serif;max-width:620px;padding:18px 14px 120px;font-variant-numeric:tabular-nums;--lime:#c0f767;--dim:#afbdcc;color-scheme:dark}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:6px}header{font-weight:900;letter-spacing:1px}strong,em{color:var(--lime);font-style:normal}small,p,summary{font-size:14px;color:var(--dim)}p{margin:8px 0}section{border-radius:21px;padding:16px;margin:12px 0;background:#1b232d;border:1px solid #2a3542}h1,h2{letter-spacing:-.7px;margin:5px 0;line-height:1.15}h1{font-size:clamp(25px,7vw,34px)}h2{font-size:20px}button,input,a{border:0;border-radius:12px;min-height:46px;color:inherit;background:#303e4d;font:600 16px system-ui;cursor:pointer;padding:9px;text-align:center;touch-action:manipulation}input{width:100%;min-width:0;background:#10171f;border:1px solid #425162;font-size:19px}input:focus{outline:2px solid var(--lime)}input:invalid{border-color:salmon}.active,.ok{background:var(--lime);color:#15210b}nav{bottom:0;position:fixed;left:50%;transform:translateX(-50%);width:min(620px,100%);background:#10151bf5;padding:12px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #354050}nav button{flex:1;font-size:14px;padding:8px 3px}.hero{background:linear-gradient(115deg,#27393c,#1b282e);border-color:#415353}.bar{height:6px;background:#42505b;border-radius:9px;margin:10px 0;overflow:hidden}.bar i{display:block;background:var(--lime);height:100%}.set{display:grid;grid-template-columns:26px 1fr 1fr 48px;align-items:center;text-align:center;gap:8px;margin:7px 0}.set button{font-size:20px}label,summary{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px}input[type=checkbox]{width:21px;accent-color:var(--lime)}.month{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.month button{padding:1px;background:#151d26;border-radius:9px}.month .slot{background:#374a60}.month .logged{color:#15210b;background:var(--lime)}.month .sel{outline:2px solid #f3bc61}.full{width:100%;margin:5px 0}.muted{color:var(--dim);font-size:13px}#status{font-size:12px;letter-spacing:0;font-weight:500;max-width:65%;text-align:right}summary:before{content:'＋'}details[open] summary:before{content:'−'}button:disabled{opacity:.5}#date{margin:20px 0 6px}b{font-size:18px}#warn{color:#ffc580}a{display:block;text-decoration:none}
-#planner #move23{background:#c1f56b;color:#142214}#planner #skip23{color:#ffd2af}#actions23 p{margin:8px 0 4px}#actions23:not(:empty){padding-bottom:8px;border-bottom:1px solid #394858;margin-bottom:8px}</style>
-<header><span><em>▮❙</em> IRON / LOG <small style="font-size:11px">v23</small></span><button id="status" disabled aria-label="Синхронизация"></button></header><div id="warn"></div><div id="installBox"><button id="installApp">Установить на телефон</button><small id="offlineReady"></small><details id="installHelp"><summary>Установка и работа без сети</summary><p>Android · в Chrome выбери «Установить приложение» или «Добавить на главный экран». iPhone · в Safari нажми «Поделиться» → «На экран Домой» → «Добавить».</p><p>Первый раз открой приложение с иконки при наличии сети. Если потребуется, вставь личную ссылку на журнал или таблицу. Включи «Запомнить» и дождись готовности офлайн. Перед тренировкой подключи Google. Пока доступ действует, приложение отправит записи при возврате сети или открытии журнала. Если доступ истёк, нажми на статус вверху и подтверди отправку.</p></details></div>
+#planner #move23{background:#c1f56b;color:#142214}#planner #skip23{color:#ffd2af}#actions23 p{margin:8px 0 4px}#actions23:not(:empty){padding-bottom:8px;border-bottom:1px solid #394858;margin-bottom:8px}.cal24 .planned24{--tone:#88c9ff;--bg:#254466}.cal24 .done24{--tone:#a9ef94;--bg:#234b36}.cal24 .skip24{--tone:#ffaba6;--bg:#612f39}.cal24 .move24{--tone:#d9bdff;--bg:#503971}.cal24 .part24{--tone:#ffdb85;--bg:#574322}
+.cal24 .month{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal24 .month button{color:var(--tone,#a4b1bf);background:var(--bg,#151d26);min-width:0;font-size:16px;line-height:20px;min-height:49px}
+.cal24 .month button.sel{outline:2px solid white}
+.cal24 .month span{display:block;font-size:12px;line-height:16px;white-space:nowrap}
+.key24{display:flex;flex-wrap:wrap;gap:6px 12px;margin:12px 0;font-size:13px}
+.key24 span:before{content:'';display:inline-block;background:var(--tone);border-radius:50%;width:9px;height:9px;margin-right:5px}
+.routes24{border-top:1px solid #394858;margin-top:14px;padding-top:10px}
+.routes24 div{display:flex;align-items:center;gap:6px;margin-top:6px;color:#d9bdff}
+.routes24 button{flex:1;background:#382d50;color:#ebdcff;font-size:14px;padding:4px}
+</style>
+<header><span><em>▮❙</em> IRON / LOG <small style="font-size:11px">v24</small></span><button id="status" disabled aria-label="Синхронизация"></button></header><div id="warn"></div><div id="installBox"><button id="installApp">Установить на телефон</button><small id="offlineReady"></small><details id="installHelp"><summary>Установка и работа без сети</summary><p>Android · в Chrome выбери «Установить приложение» или «Добавить на главный экран». iPhone · в Safari нажми «Поделиться» → «На экран Домой» → «Добавить».</p><p>Первый раз открой приложение с иконки при наличии сети. Если потребуется, вставь личную ссылку на журнал или таблицу. Включи «Запомнить» и дождись готовности офлайн. Перед тренировкой подключи Google. Пока доступ действует, приложение отправит записи при возврате сети или открытии журнала. Если доступ истёк, нажми на статус вверху и подтверди отправку.</p></details></div>
 <style>[hidden]{display:none!important}#url{width:100%;font-size:16px;text-align:left}#signin{font-size:17px}#gate h1{font-size:33px}#gate p{line-height:1.55}#warn{overflow-wrap:anywhere}</style>
 <div id="gate"><section class="hero"><small>ЛИЧНЫЙ ЖУРНАЛ</small><h1>Тренировки и прогресс</h1><p>Выбери аккаунт владельца Iron Log. После входа здесь откроется твой план.</p>
 <label id="rememberBox"><input id="remember" type="checkbox">Запомнить на этом устройстве</label><small>План и записи будут доступны без входа всем, кто откроет этот браузер.</small><div id="setup" hidden><p>Первый вход на устройстве. Открой персональную ссылку из чата или вставь ссылку на свою таблицу или личную ссылку на журнал.</p><input id="url" type="url" placeholder="https://docs.google.com/…"><button class="full" id="pair">Подключить таблицу</button></div></section></div>
@@ -1391,7 +1401,7 @@ function editWeek(mode='week',from=date.startsWith(month.slice(0,7))?date:month)
  }
  prevMode=m;previousDay=d
  $('#goWorkout').textContent='Открыть журнал · '+fmt(d)+' →'
- $('#actions23').innerHTML=single?calendarActions23(d):''
+ $('#actions23').innerHTML=single?links24(d).map(([a,r,b])=>'<p style="color:#d9bdff">'+(r==='↔'?'Обмен':'Перенос')+' · '+short24(a)+' '+r+' '+short24(b)+'</p>').join('')+calendarActions23(d):''
  $('#daySplit').hidden=single&&!!data[d]?.skipped21
  $('#shortcuts').hidden=single
  $('#periodText').textContent=(single?fmt(d):m==='all'?'С '+fmt(d):fmt(a)+' — '+fmt(z))+' · '+d.slice(0,4)
@@ -1441,10 +1451,44 @@ function saveWeek(){
  persist();report();render();send()
 }
 function calendarFields(x){return {routine:x?.routine,weekOnly:x?.weekOnly,ranges:x?.ranges,splits:x?.splits}}
+const labels24={planned24:'По плану',done24:'Выполнено',skip24:'Пропущено',move24:'Перенос',part24:'Частично'}
+function links24(d){
+ const x=data[d]||{},links=[]
+ if(x.movedFrom22&&data[x.movedFrom22]?.swapped22!==d)links.push([x.movedFrom22,'→',d])
+ if(x.movedTo22)links.push([d,'→',x.movedTo22])
+ if(x.swapped22)links.push([d,'↔',x.swapped22])
+ if(x.movedFrom22&&data[x.movedFrom22]?.swapped22===d)links.push([x.movedFrom22,'↔',d])
+ return links
+}
+function status24(d,t){
+ const x=data[d]
+ if(x?.movedTo22)return 'move24'
+ if(x?.skipped21)return 'skip24'
+ if(hasFacts(x))return t&&t.items.every(v=>v.done===v.n)&&(!t.run||recorded18(x.run))?'done24':'part24'
+ if(x?.movedFrom22||x?.swapped22)return 'move24'
+ return groupFor(d)>=0?'planned24':''
+}
+function short24(d){return d.slice(8)+'.'+d.slice(5,7)+'.'+d.slice(0,4)}
+function routes24(routes){
+ if(!routes.length)return ''
+ const btn=d=>'<button data-calendar="'+d+'">'+short24(d)+'</button>'
+ return '<div class="routes24"><b>Переносы и обмены</b>'+routes.map(([a,arrow,b])=>'<div>'+btn(a)+arrow+btn(b)+'</div>').join('')+'</div>'
+}
 function calendar(){
- let t=new Date(month+'T12:00'),d=month,s='<button id="editWeek" class="full active">Изменить расписание</button><button id="editSplit" class="full">Редактор тренировок · А Б С</button><div class="row periodBtns"><button data-scope="day">День</button><button data-scope="week">Неделя</button><button data-scope="month">Месяц</button></div><p id="receipt"></p><section><div class="row"><button id="back">←</button><h2>'+t.toLocaleDateString('ru',{month:'long',year:'numeric'})+'</h2><button id="ahead">→</button></div><p>Нажми дату тренировки, чтобы перенести её, пропустить или открыть журнал.<br>Синий — план · зелёный — есть записи</p><div class="month">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>'<small>'+x+'</small>').join('')+'<i></i>'.repeat((t.getDay()+6)%7)
- while(d.slice(0,7)===month.slice(0,7)){let g=groupFor(d);s+='<button data-calendar="'+d+'" class="'+(data[d]?.skipped21?'skipped21':hasFacts(data[d])?'logged':g>=0?'slot':'')+(d===date?' sel':'')+'">'+Number(d.slice(-2))+'<br>'+(data[d]?.movedTo22?'→':data[d]?.skipped21?'×':data[d]?.movedFrom22?'↳':data[d]?.rest?'–':data[d]?.order&&!data[d]?.fromTemplate?'✎':'АБС'[g]||'')+'</button>';d=plus(d,1)}
- return s+'</div><p>→ · перенос　↳ · новая дата<br>× · пропуск　 ✎ · свой план<br>А · ноги, грудь, трицепс<br>Б · спина, бицепс, плечи<br>С · лёгкая тренировка по желанию</p><button class="full" id="now">Сегодня</button></section><h2>Мои даты</h2>'+Object.keys(data).sort().reverse().map(d=>'<button class="full" data-day="'+d+'">'+fmt(d)+' · '+(data[d].movedTo22?'Перенос на '+fmt(data[d].movedTo22):data[d].movedFrom22?'Перенос с '+fmt(data[d].movedFrom22):data[d].skipped21?'Пропущено':data[d].rest?'Отдых':data[d].configOnly?'Расписание':data[d].order&&!data[d].fromTemplate?'Свой план':titles[data[d].group])+'</button>').join('')
+ let t=new Date(month+'T12:00'),d=month,s='<button id="editWeek" class="full active">Изменить расписание</button><button id="editSplit" class="full">Редактор тренировок · А Б С</button><div class="row periodBtns"><button data-scope="day">День</button><button data-scope="week">Неделя</button><button data-scope="month">Месяц</button></div><p id="receipt"></p><section class="cal24"><div class="row"><button id="back">←</button><h2>'+t.toLocaleDateString('ru',{month:'long',year:'numeric'})+'</h2><button id="ahead">→</button></div><div class="key24">'+Object.entries(labels24).map(([k,v])=>'<span class="'+k+'">'+v+'</span>').join('')+'</div><div class="month">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>'<small>'+x+'</small>').join('')+'<i></i>'.repeat((t.getDay()+6)%7)
+ const prefix=month.slice(0,7),routes=new Map()
+ const end=Object.keys(data).filter(k=>k.startsWith(prefix)&&hasFacts(data[k])).sort().at(-1)
+ const workouts=new Map(end?build(data,end).history.map(t=>[t.d,t]):[])
+ while(d.slice(0,7)===prefix){
+ const x=data[d]||{},g=groupFor(d),state=status24(d,workouts.get(d)),links=links24(d)
+ for(const route of links)routes.set(route.join(''),route)
+ const arrow=links.length>1?'⇄':links[0]?.[1]==='↔'?'↔':x.movedTo22?'→':x.movedFrom22?'←':''
+ const mark=state==='skip24'?'×':state==='done24'?'✓':state==='part24'?'◐':arrow?'':x.rest?'–':x.order&&!x.fromTemplate?'✎':'АБС'[g]||''
+ const label=[dayName22(d),labels24[state]||'Отдых',...links.map(([a,r,b])=>short24(a)+(r==='↔'?' обмен с ':' перенос на ')+short24(b))].join(' · ')
+ s+='<button data-calendar="'+d+'" aria-label="'+label+'" class="'+state+(d===date?' sel':'')+'">'+Number(d.slice(-2))+'<span>'+mark+arrow+'</span></button>'
+ d=plus(d,1)
+ }
+ return s+'</div>'+routes24([...routes.values()])+'<p>Нажми дату, чтобы открыть меню тренировки.<br>→ куда перенесли · ← откуда · ↔ обмен<br>✎ · свой план<br>А · ноги, грудь, трицепс<br>Б · спина, бицепс, плечи<br>С · лёгкая тренировка по желанию</p><button class="full" id="now">Сегодня</button></section><h2>Мои даты</h2>'+Object.keys(data).sort().reverse().map(d=>'<button class="full" data-day="'+d+'">'+fmt(d)+' · '+(data[d].movedTo22?'Перенос на '+fmt(data[d].movedTo22):data[d].movedFrom22?'Перенос с '+fmt(data[d].movedFrom22):data[d].skipped21?'Пропущено':data[d].rest?'Отдых':data[d].configOnly?'Расписание':data[d].order&&!data[d].fromTemplate?'Свой план':titles[data[d].group])+'</button>').join('')
 }
 function resources(){
  return `<section class="resources">

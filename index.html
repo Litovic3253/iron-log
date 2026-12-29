@@ -32,8 +32,8 @@
 .resources .offline{display:inline-block;background:transparent;padding:10px 0;color:var(--lime);font-size:14px}
 
 *{box-sizing:border-box}body{margin:0 auto;background:#10151b;color:#f5f7fa;font:16px/1.45 system-ui,sans-serif;max-width:620px;padding:18px 14px 120px;font-variant-numeric:tabular-nums;--lime:#c0f767;--dim:#afbdcc;color-scheme:dark}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:6px}header{font-weight:900;letter-spacing:1px}strong,em{color:var(--lime);font-style:normal}small,p,summary{font-size:14px;color:var(--dim)}p{margin:8px 0}section{border-radius:21px;padding:16px;margin:12px 0;background:#1b232d;border:1px solid #2a3542}h1,h2{letter-spacing:-.7px;margin:5px 0;line-height:1.15}h1{font-size:clamp(25px,7vw,34px)}h2{font-size:20px}button,input,a{border:0;border-radius:12px;min-height:46px;color:inherit;background:#303e4d;font:600 16px system-ui;cursor:pointer;padding:9px;text-align:center;touch-action:manipulation}input{width:100%;min-width:0;background:#10171f;border:1px solid #425162;font-size:19px}input:focus{outline:2px solid var(--lime)}input:invalid{border-color:salmon}.active,.ok{background:var(--lime);color:#15210b}nav{bottom:0;position:fixed;left:50%;transform:translateX(-50%);width:min(620px,100%);background:#10151bf5;padding:12px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #354050}nav button{flex:1;font-size:14px;padding:8px 3px}.hero{background:linear-gradient(115deg,#27393c,#1b282e);border-color:#415353}.bar{height:6px;background:#42505b;border-radius:9px;margin:10px 0;overflow:hidden}.bar i{display:block;background:var(--lime);height:100%}.set{display:grid;grid-template-columns:26px 1fr 1fr 48px;align-items:center;text-align:center;gap:8px;margin:7px 0}.set button{font-size:20px}label,summary{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px}input[type=checkbox]{width:21px;accent-color:var(--lime)}.month{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.month button{padding:1px;background:#151d26;border-radius:9px}.month .slot{background:#374a60}.month .logged{color:#15210b;background:var(--lime)}.month .sel{outline:2px solid #f3bc61}.full{width:100%;margin:5px 0}.muted{color:var(--dim);font-size:13px}#status{font-size:12px;letter-spacing:0;font-weight:500;max-width:65%;text-align:right}summary:before{content:'＋'}details[open] summary:before{content:'−'}button:disabled{opacity:.5}#date{margin:20px 0 6px}b{font-size:18px}#warn{color:#ffc580}a{display:block;text-decoration:none}
-</style>
-<header><span><em>▮❙</em> IRON / LOG <small style="font-size:11px">v22</small></span><button id="status" disabled aria-label="Синхронизация"></button></header><div id="warn"></div><div id="installBox"><button id="installApp">Установить на телефон</button><small id="offlineReady"></small><details id="installHelp"><summary>Установка и работа без сети</summary><p>Android · в Chrome выбери «Установить приложение» или «Добавить на главный экран». iPhone · в Safari нажми «Поделиться» → «На экран Домой» → «Добавить».</p><p>Первый раз открой приложение с иконки при наличии сети. Если потребуется, вставь личную ссылку на журнал или таблицу. Включи «Запомнить» и дождись готовности офлайн. Перед тренировкой подключи Google. Пока доступ действует, приложение отправит записи при возврате сети или открытии журнала. Если доступ истёк, нажми на статус вверху и подтверди отправку.</p></details></div>
+#planner #move23{background:#c1f56b;color:#142214}#planner #skip23{color:#ffd2af}#actions23 p{margin:8px 0 4px}#actions23:not(:empty){padding-bottom:8px;border-bottom:1px solid #394858;margin-bottom:8px}</style>
+<header><span><em>▮❙</em> IRON / LOG <small style="font-size:11px">v23</small></span><button id="status" disabled aria-label="Синхронизация"></button></header><div id="warn"></div><div id="installBox"><button id="installApp">Установить на телефон</button><small id="offlineReady"></small><details id="installHelp"><summary>Установка и работа без сети</summary><p>Android · в Chrome выбери «Установить приложение» или «Добавить на главный экран». iPhone · в Safari нажми «Поделиться» → «На экран Домой» → «Добавить».</p><p>Первый раз открой приложение с иконки при наличии сети. Если потребуется, вставь личную ссылку на журнал или таблицу. Включи «Запомнить» и дождись готовности офлайн. Перед тренировкой подключи Google. Пока доступ действует, приложение отправит записи при возврате сети или открытии журнала. Если доступ истёк, нажми на статус вверху и подтверди отправку.</p></details></div>
 <style>[hidden]{display:none!important}#url{width:100%;font-size:16px;text-align:left}#signin{font-size:17px}#gate h1{font-size:33px}#gate p{line-height:1.55}#warn{overflow-wrap:anywhere}</style>
 <div id="gate"><section class="hero"><small>ЛИЧНЫЙ ЖУРНАЛ</small><h1>Тренировки и прогресс</h1><p>Выбери аккаунт владельца Iron Log. После входа здесь откроется твой план.</p>
 <label id="rememberBox"><input id="remember" type="checkbox">Запомнить на этом устройстве</label><small>План и записи будут доступны без входа всем, кто откроет этот браузер.</small><div id="setup" hidden><p>Первый вход на устройстве. Открой персональную ссылку из чата или вставь ссылку на свою таблицу или личную ссылку на журнал.</p><input id="url" type="url" placeholder="https://docs.google.com/…"><button class="full" id="pair">Подключить таблицу</button></div></section></div>
@@ -1081,43 +1081,51 @@ function next21(d){
  do{d=plus(d,1)}while(groupFor(d)<0||data[d]?.skipped21)
  return d
 }
-function skip21(skip){
+function finish23(source,message){
+ date=source;month=source.slice(0,7)+'-01'
+ savedPeriod=tab===1?message:''
+ planner.close();save();render()
+ if(tab===1)$('#receipt')?.scrollIntoView({block:'nearest'})
+ else scrollTo(0,0)
+}
+function skip21(skip,source=date){
+ if(data[source]?.movedTo22)return
  if(skip){
- if(date!==today()||groupFor(date)<0||data[date]?.skipped21)return pick(today())
+ if(groupFor(source)<0||data[source]?.skipped21)return
  const bad=$('main input:invalid')
  if(bad){bad.reportValidity();return}
- }else if(!data[date]?.skipped21)return
- const day=structuredClone(data[date]||{group:groupFor(date),configOnly:true})
+ }else if(!data[source]?.skipped21)return
+ const day=structuredClone(data[source]||{group:groupFor(source),configOnly:true})
  if(skip)day.skipped21=true
  else delete day.skipped21
  day.ts=Math.max(Date.now(),(day.ts||0)+1)
- validate(day);data[date]=day
- if(skip)$('#restBar').hidden=true
- savedPeriod='';save();render();scrollTo(0,0)
+ validate(day);data[source]=day
+ if(skip&&source===today())$('#restBar').hidden=true
+ finish23(source,dayName22(source)+(skip?' · пропуск':' · пропуск отменён'))
 }
 let transfer22
 function dayName22(d){return fmt(d)+' '+d.slice(0,4)}
 function destination22(d){
  const x=data[d]
- if(d<=today()||d>'2099-12-31'||hasFacts(x)||x?.skipped21||x?.movedFrom22||x?.movedTo22)return 'locked'
+ if(d<first||d===transfer22.source||d>'2099-12-31'||hasFacts(x)||x?.skipped21||x?.movedFrom22||x?.movedTo22)return 'locked'
  if(groupFor(d)<0)return x&&(!x.configOnly&&!x.rest||x.plan||x.order?.length)?'locked':'free'
- if(hasFacts(data[date])||data[date]?.skipped21)return 'locked'
+ if(hasFacts(data[transfer22.source])||data[transfer22.source]?.skipped21)return 'locked'
  return 'swap'
 }
-function openMove22(){
- if(date!==today())return pick(today())
+function openMove22(source=date){
+ if(source<first||data[source]?.movedTo22)return
  const bad=$('main input:invalid')
  if(bad){bad.reportValidity();return}
- const t=current()
- if(!t||t.d!==date||(!t.items.length&&!t.run))return alert('На сегодня нет запланированных упражнений.')
- transfer22={source:date,month:plus(date,1).slice(0,7)+'-01',target:'',title:titles[t.g],count:t.items.length+(t.run?1:0)}
- planner.innerHTML='<div class="top17"><h2>Перенести тренировку</h2><button id="closePlan" aria-label="Закрыть">×</button></div><div class="pane17"><p>'+dayName22(date)+' · '+transfer22.count+' упр.</p><div class="row"><button id="earlier22" aria-label="Предыдущий месяц">←</button><b id="month22"></b><button id="later22" aria-label="Следующий месяц">→</button></div><div class="month" id="dates22"></div><p>Зелёный — свободный день.'+(hasFacts(data[date])||data[date]?.skipped21?'':' Синий — можно поменять занятия местами.')+'</p><p id="choice22" role="status"></p></div><div class="foot17"><button id="cancel22">Отмена</button><button id="apply22" class="active" disabled>Перенести</button></div>'
+ const t=build(data,source).history.at(-1)
+ if(!t||t.d!==source||(!t.items.length&&!t.run))return alert('На эту дату нет запланированных упражнений.')
+ transfer22={source:source,month:source.slice(0,7)+'-01',target:'',title:titles[t.g],count:t.items.length+(t.run?1:0)}
+ planner.innerHTML='<div class="top17"><h2>Перенести тренировку</h2><button id="closePlan" aria-label="Закрыть">×</button></div><div class="pane17"><p>'+dayName22(source)+' · '+transfer22.count+' упр.</p><div class="row"><button id="earlier22" aria-label="Предыдущий месяц">←</button><b id="month22"></b><button id="later22" aria-label="Следующий месяц">→</button></div><div class="month" id="dates22"></div><p>Зелёный — свободный день.'+(hasFacts(data[source])||data[source]?.skipped21?'':' Синий — можно поменять занятия местами.')+'</p><p id="choice22" role="status"></p></div><div class="foot17"><button id="cancel22">Отмена</button><button id="apply22" class="active" disabled>Перенести</button></div>'
  drawMove22();open17(planner)
 }
 function drawMove22(){
- const m=transfer22.month
+ const m=transfer22.month,source=transfer22.source
  $('#month22').textContent=new Date(m+'T12:00').toLocaleDateString('ru',{month:'long',year:'numeric'})
- $('#earlier22').disabled=m<=plus(date,1).slice(0,7)+'-01'
+ $('#earlier22').disabled=m<=first.slice(0,7)+'-01'
  $('#later22').disabled=m>='2099-12-01'
  let html=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>'<small>'+x+'</small>').join('')+'<i></i>'.repeat(weekday(m))
  for(let d=m;d.slice(0,7)===m.slice(0,7);d=plus(d,1)){
@@ -1128,7 +1136,7 @@ function drawMove22(){
  const d=transfer22.target,swap=d&&destination22(d)==='swap'
  $('#apply22').disabled=!d||destination22(d)==='locked'
  $('#apply22').textContent=swap?'Поменять местами':'Перенести'
- $('#choice22').textContent=!d?'Выбери дату в календаре.':swap?'На '+dayName22(d)+' уже есть план. Он перейдёт на сегодня, а сегодняшний — на выбранную дату.':'Перенести весь план на '+dayName22(d)+'?'+(hasFacts(data[date])?' Записанные результаты останутся на сегодня.':'')
+ $('#choice22').textContent=!d?'Выбери дату в календаре.':swap?'На '+dayName22(d)+' уже есть план. Поменять его местами с планом на '+dayName22(source)+'?':'Перенести весь план на '+dayName22(d)+'?'+(hasFacts(data[source])?' Результаты останутся на исходной дате.':'')
 }
 function snapshot22(t,d){
  const day={...calendarFields(data[d]),group:t.g,version:12,order:t.items.map(x=>x.id),plan:{},runAt:t.runAt}
@@ -1140,44 +1148,44 @@ function snapshot22(t,d){
  }
  return day
 }
-function pair22(d,src,dst){
- const stamp=Math.max(Date.now(),(data[d]?.ts||0)+1,(data[date]?.ts||0)+1)
+function pair22(d,src,dst,source){
+ const stamp=Math.max(Date.now(),(data[d]?.ts||0)+1,(data[source]?.ts||0)+1)
  src.ts=dst.ts=stamp
  validate(src);validate(dst)
  if([src,dst].some(x=>JSON.stringify(x).length>48000))return alert('Слишком много данных для одной даты. Выбери другой день.')
- data[date]=src;data[d]=dst
- pending.add(d);save()
- $('#restBar').hidden=true;savedPeriod=''
- planner.close();pick(date)
+ data[source]=src;data[d]=dst
+ pending.add(d)
+ if(source===today())$('#restBar').hidden=true
+ finish23(source,src.swapped22===d?'Обмен · '+fmt(source)+' ↔ '+fmt(d):src.movedTo22===d?'Перенос · '+fmt(source)+' → '+fmt(d):'Перенос отменён · '+fmt(source))
 }
 function transferPlan22(){
  const {target:d,source}=transfer22
- if(source!==date||date!==today()){planner.close();return pick(today())}
+ if(data[source]?.movedTo22||source<first)return planner.close()
  if(!d||destination22(d)==='locked')return
- const t=current()
- if(!t||t.d!==date)return
+ const t=build(data,source).history.at(-1)
+ if(!t||t.d!==source)return
  const dst=snapshot22(t,d)
- dst.movedFrom22=date
+ dst.movedFrom22=source
  let src
  if(destination22(d)==='swap'){
  const other=build(data,d).history.at(-1)
- if(other?.d!==d||!confirm('Поменять местами планы на сегодня и '+dayName22(d)+'?'))return
- src=snapshot22(other,date)
+ if(other?.d!==d||!confirm('Поменять местами планы на '+dayName22(source)+' и '+dayName22(d)+'?'))return
+ src=snapshot22(other,source)
  src.swapped22=d
  }else{
- src=structuredClone(data[date]||{group:t.g,configOnly:true})
+ src=structuredClone(data[source]||{group:t.g,configOnly:true})
  src.movedTo22=d;src.skipped21=true
  dst.previousRest22=!!data[d]?.rest
  }
- pair22(d,src,dst)
+ pair22(d,src,dst,source)
 }
-function undoMove22(){
- const d=data[date]?.movedTo22,x=data[d]
- if(!d||!x||x.movedFrom22!==date||hasFacts(x)||data[date].ts!==x.ts)return
- const src=structuredClone(data[date])
+function undoMove22(source=date){
+ const d=data[source]?.movedTo22,x=data[d]
+ if(!d||!x||x.movedFrom22!==source||hasFacts(x)||data[source].ts!==x.ts)return
+ const src=structuredClone(data[source])
  delete src.skipped21;delete src.movedTo22
  const dst={...calendarFields(x),group:0,...(x.previousRest22?{rest:true,order:[]}:{configOnly:true})}
- pair22(d,src,dst)
+ pair22(d,src,dst,source)
 }
 function moveCard22(d){
  const target=data[d]
@@ -1345,10 +1353,20 @@ function save14(){
  savedPeriod='Тренировка '+'АБС'[g]+' · '+(mode==='all'?'с '+fmt(a):mode==='day'?fmt(d):fmt(a)+' — '+fmt(z))
  date=d;month=d.slice(0,7)+'-01';planner.close();render();scrollTo(0,0)
 }
+function calendarActions23(d){
+ const x=data[d]||{},to=x.movedTo22,target=data[to]
+ if(to)return '<button id="follow23" class="full">Перенесено на '+dayName22(to)+' →</button>'+(target?.movedFrom22===d&&!hasFacts(target)&&target.ts===x.ts?'<button id="undoTransfer23" class="full">Отменить перенос</button>':'')
+ const g=groupFor(d)
+ if(g<0&&!x.skipped21)return ''
+ return '<p>'+(x.skipped21?'Пропущено · ':'')+(titles[g]||'Тренировка')+'</p>'+
+ (g>=0?'<button class="full" id="move23">Перенести тренировку</button>':'')+
+ '<button class="full" id="skip23">'+(x.skipped21?'Отменить пропуск':'Пропустить тренировку')+'</button>'+
+ (hasFacts(x)?'<p>Записанные подходы останутся на '+dayName22(d)+'.</p>':'')
+}
 function editWeek(mode='week',from=date.startsWith(month.slice(0,7))?date:month){
  if(from<first)from=first
  planner.innerHTML=`<div class="top17"><div><h2>Изменить план</h2></div><button id="closePlan" aria-label="Закрыть">×</button></div><div class="pane17">
- <button id="goWorkout" class="full">Открыть тренировку →</button><button id="daySplit" class="full">Изменить состав тренировки</button>
+ <button id="goWorkout" class="full">Открыть тренировку →</button><div id="actions23"></div><button id="daySplit" class="full">Изменить состав тренировки</button>
  <label>Период<select id="range"><option value="day">День</option><option value="week">Неделя · пн – вс</option><option value="month">Месяц</option><option value="all">С даты и дальше</option></select></label>
  <label>Дата внутри периода<input id="startDay" type="date" min="${first}" max="2099-12-31" required value="${from}"></label>
  <p id="periodText"></p><div id="shortcuts" class="row">${[1,2,3].map(n=>'<button data-days="'+n+'">'+n+' раз'+(n>1?'а':'')+'</button>').join('')}</div>
@@ -1373,6 +1391,8 @@ function editWeek(mode='week',from=date.startsWith(month.slice(0,7))?date:month)
  }
  prevMode=m;previousDay=d
  $('#goWorkout').textContent='Открыть журнал · '+fmt(d)+' →'
+ $('#actions23').innerHTML=single?calendarActions23(d):''
+ $('#daySplit').hidden=single&&!!data[d]?.skipped21
  $('#shortcuts').hidden=single
  $('#periodText').textContent=(single?fmt(d):m==='all'?'С '+fmt(d):fmt(a)+' — '+fmt(z))+' · '+d.slice(0,4)
  let pattern=routineFor(d)
@@ -1380,9 +1400,10 @@ function editWeek(mode='week',from=date.startsWith(month.slice(0,7))?date:month)
  if(m==='month')pattern=routineFor(a)
  if(m==='all')pattern=data[a]?.ranges?.all?.days||pattern
  drawWeek(single?[draft?.[weekday(d)]??groupFor(d)]:draft||pattern)
- const protectedDay=single&&hasFacts(data[d])
+ const protectedDay=single&&(hasFacts(data[d])||!!data[d]?.skipped21)
+ $('#weekGrid').hidden=protectedDay
  $('#saveWeek').disabled=protectedDay
- $('#notes13').textContent=protectedDay?'Есть результаты. Открой журнал, чтобы изменить упражнения без потери подходов.':single?'Изменится только выбранная дата. Для настройки упражнений открой журнал.':'Шаблон повторяется по дням недели. Если сроки пересекаются, действует последняя правка. Даты с результатами всегда защищены.'
+ $('#notes13').textContent=single&&data[d]?.skipped21?'':protectedDay?'Есть результаты. Открой журнал, чтобы изменить упражнения без потери подходов.':single?'Изменится только выбранная дата. Для настройки упражнений открой журнал.':'Шаблон повторяется по дням недели. Если сроки пересекаются, действует последняя правка. Даты с результатами всегда защищены.'
  }
  $('#range').onchange=$('#startDay').onchange=change
  change();open17(planner)
@@ -1421,8 +1442,8 @@ function saveWeek(){
 }
 function calendarFields(x){return {routine:x?.routine,weekOnly:x?.weekOnly,ranges:x?.ranges,splits:x?.splits}}
 function calendar(){
- let t=new Date(month+'T12:00'),d=month,s='<button id="editWeek" class="full active">Изменить расписание</button><button id="editSplit" class="full">Редактор тренировок · А Б С</button><div class="row periodBtns"><button data-scope="day">День</button><button data-scope="week">Неделя</button><button data-scope="month">Месяц</button></div><p id="receipt"></p><section><div class="row"><button id="back">←</button><h2>'+t.toLocaleDateString('ru',{month:'long',year:'numeric'})+'</h2><button id="ahead">→</button></div><p>Нажми дату, чтобы изменить день или открыть журнал.<br>Синий — план · зелёный — есть записи</p><div class="month">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>'<small>'+x+'</small>').join('')+'<i></i>'.repeat((t.getDay()+6)%7)
- while(d.slice(0,7)===month.slice(0,7)){let g=groupFor(d);s+='<button data-calendar="'+d+'" class="'+(data[d]?.skipped21?'skipped21':hasFacts(data[d])?'logged':g>=0?'slot':'')+(d===date?' sel':'')+'">'+Number(d.slice(-2))+'<br>'+(data[d]?.movedTo22?'→':data[d]?.movedFrom22?'↳':data[d]?.skipped21?'×':data[d]?.rest?'–':data[d]?.order&&!data[d]?.fromTemplate?'✎':'АБС'[g]||'')+'</button>';d=plus(d,1)}
+ let t=new Date(month+'T12:00'),d=month,s='<button id="editWeek" class="full active">Изменить расписание</button><button id="editSplit" class="full">Редактор тренировок · А Б С</button><div class="row periodBtns"><button data-scope="day">День</button><button data-scope="week">Неделя</button><button data-scope="month">Месяц</button></div><p id="receipt"></p><section><div class="row"><button id="back">←</button><h2>'+t.toLocaleDateString('ru',{month:'long',year:'numeric'})+'</h2><button id="ahead">→</button></div><p>Нажми дату тренировки, чтобы перенести её, пропустить или открыть журнал.<br>Синий — план · зелёный — есть записи</p><div class="month">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>'<small>'+x+'</small>').join('')+'<i></i>'.repeat((t.getDay()+6)%7)
+ while(d.slice(0,7)===month.slice(0,7)){let g=groupFor(d);s+='<button data-calendar="'+d+'" class="'+(data[d]?.skipped21?'skipped21':hasFacts(data[d])?'logged':g>=0?'slot':'')+(d===date?' sel':'')+'">'+Number(d.slice(-2))+'<br>'+(data[d]?.movedTo22?'→':data[d]?.skipped21?'×':data[d]?.movedFrom22?'↳':data[d]?.rest?'–':data[d]?.order&&!data[d]?.fromTemplate?'✎':'АБС'[g]||'')+'</button>';d=plus(d,1)}
  return s+'</div><p>→ · перенос　↳ · новая дата<br>× · пропуск　 ✎ · свой план<br>А · ноги, грудь, трицепс<br>Б · спина, бицепс, плечи<br>С · лёгкая тренировка по желанию</p><button class="full" id="now">Сегодня</button></section><h2>Мои даты</h2>'+Object.keys(data).sort().reverse().map(d=>'<button class="full" data-day="'+d+'">'+fmt(d)+' · '+(data[d].movedTo22?'Перенос на '+fmt(data[d].movedTo22):data[d].movedFrom22?'Перенос с '+fmt(data[d].movedFrom22):data[d].skipped21?'Пропущено':data[d].rest?'Отдых':data[d].configOnly?'Расписание':data[d].order&&!data[d].fromTemplate?'Свой план':titles[data[d].group])+'</button>').join('')
 }
 function resources(){
@@ -1623,7 +1644,7 @@ document.onclick=e=>{
  return
  }
  if(b.dataset.to22){transfer22.target=b.dataset.to22;return drawMove22()}
- if(b.dataset.calendar&&(data[b.dataset.calendar]?.skipped21||data[b.dataset.calendar]?.movedFrom22))return pick(b.dataset.calendar)
+
  if(b.dataset.calendar)return editWeek('day',b.dataset.calendar)
  if(b.dataset.scope)return editWeek(b.dataset.scope)
  if(b.dataset.days)return drawWeek(normal.map(g=>g<+b.dataset.days?g:-1))
@@ -1679,6 +1700,15 @@ document.onclick=e=>{
  for(let f of ['k','r']){let el=$('[data-set="'+fill+','+f+'"]');if(!el.disabled&&el.value===''&&el.validity.valid){s[f]=f==='k'?x.targets[i].kg:x.targets[i].reps;el.value=s[f]}}
  update(+id);if(s.r>0&&(!x.step||s.k>0))startRest(id);return}
  switch(b.id){
+ case 'move23':case 'skip23':case 'undoTransfer23':case 'follow23':{
+ const input=$('#startDay')
+ if(!input.reportValidity())return
+ const d=input.value
+ if(b.id==='move23')return openMove22(d)
+ if(b.id==='undoTransfer23')return undoMove22(d)
+ if(b.id==='follow23')return editWeek('day',data[d].movedTo22)
+ return skip21(!data[d]?.skipped21,d)
+ }
  case 'moveToday22':return openMove22()
  case 'apply22':return transferPlan22()
  case 'undoMove22':return undoMove22()
